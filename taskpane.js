@@ -192,6 +192,9 @@ let frozenSource = null;         // texte figé quand « Suivre la sélection »
 let browseIndex = -1;            // -1 = conversation en cours ; sinon position dans l'historique
 let docs = loadDocs();           // documents de référence
 let pastedSource = false;
+const KEEPFMT_KEY = "assistant-ia-word.garderFormat";
+const PLACEHOLDER_CIBLE = "Sélectionnez du texte dans Word, ou écrivez / collez ici…";
+function autoGrow(t) { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 140) + "px"; }
 let lastSelection = "";          // dernière sélection Word non vide (gardée quand on désélectionne)
 let selectionKept = false;
 let lastReplace = null;          // dernier remplacement, pour pouvoir l'annuler
@@ -265,7 +268,6 @@ function start(inWord) {
   [els.font, els.size].forEach((x) => x.addEventListener("change", saveAffichage));
   els.selPill.addEventListener("click", () => selectAction(null));
   $("btn-history").addEventListener("click", openHistory);
-  $("btn-history-close").addEventListener("click", closePanels);
   $("btn-docs").addEventListener("click", () => switchTab("chat"));
   $("btn-docs-clear").addEventListener("click", () => { docs = []; saveDocs(); renderDocs(); });
   els.docsInput.addEventListener("change", () => { addDocuments([...els.docsInput.files]); els.docsInput.value = ""; });
@@ -286,13 +288,17 @@ function start(inWord) {
   });
   els.follow.addEventListener("change", async () => {
     frozenSource = null;
-    if (els.follow.checked && pastedSource) { pastedSource = false; els.manual.hidden = true; els.preview.hidden = false; }
+    if (els.follow.checked && pastedSource) { pastedSource = false; }
     if (!els.follow.checked) frozenSource = await readWord();
     refreshPreview();
   });
   $("btn-paste-source").addEventListener("click", pasteSource);
-  $("btn-select-source").addEventListener("click", () => selectTextIn(els.manual.hidden ? els.preview : els.manual));
-  els.manual.addEventListener("input", updateSourceCount);
+  $("btn-select-source").addEventListener("click", () => selectTextIn(els.manual));
+  // Le texte ciblé est modifiable : dès qu'on écrit, on arrête de suivre Word
+  els.manual.addEventListener("input", () => {
+    if (IN_WORD && !pastedSource) { pastedSource = true; els.follow.checked = false; frozenSource = null; }
+    updateSourceCount();
+  });
   $("btn-suggest").addEventListener("click", () => (els.suggestMenu.hidden = !els.suggestMenu.hidden));
   SUGGESTIONS.forEach((t) => {
     const b = document.createElement("button");
@@ -320,15 +326,21 @@ function start(inWord) {
   renderFavorites();
   updateDocsBadge();
   updateModeHint();
-  if (!IN_WORD) $("keep-format-wrap").hidden = true;
+  try { els.keepFormat.checked = localStorage.getItem(KEEPFMT_KEY) !== "0"; } catch (_) {}
+  els.keepFormat.addEventListener("change", () => { try { localStorage.setItem(KEEPFMT_KEY, els.keepFormat.checked ? "1" : "0"); } catch (_) {} });
+  // Paramètres : enregistrement automatique à chaque modification
+  [els.provider, els.lmsUrl, els.lmsModel, els.key, els.model, els.context, els.rules, els.protectedTerms].forEach((el) => {
+    el.addEventListener("input", debounce(autoSaveSettings, 400));
+    el.addEventListener("change", autoSaveSettings);
+  });
+  // Consignes : la zone grandit avec le texte
+  [els.prompt, els.dprompt].forEach((t) => t.addEventListener("input", () => autoGrow(t)));
   $("btn-history-clear").addEventListener("click", () => {
     try { localStorage.removeItem(HISTORY_KEY); } catch (_) {}
     browseIndex = -1; els.browse.innerHTML = '<p class="hint">Aucun résultat pour l\'instant.</p>'; updateNav();
   });
 
   $("btn-settings").addEventListener("click", openSettings);
-  $("btn-cancel").addEventListener("click", closeSettings);
-  $("btn-save").addEventListener("click", saveSettings);
   $("btn-test").addEventListener("click", testLMStudio);
   $("btn-manifest").addEventListener("click", downloadManifest);
   els.provider.addEventListener("change", showProviderFields);
@@ -347,8 +359,6 @@ function start(inWord) {
   } else {
     // Mode test dans un navigateur classique
     els.banner.hidden = false;
-    els.preview.hidden = true;
-    els.manual.hidden = false;
     els.wholeDoc.parentElement.hidden = true;
     $("follow-wrap").hidden = true;
     // Bouton "Télécharger le manifeste" quand la page est en ligne (https)
@@ -395,17 +405,16 @@ function resetAll() {
   options = optionsVides();
   saveOptions(); renderOptions();
   els.prompt.value = "";
-  els.dprompt.value = "";
+  els.dprompt.value = ""; autoGrow(els.dprompt);
+  autoGrow(els.prompt); autoGrow(els.dprompt);
   els.manual.value = "";
   lastSelection = ""; frozenSource = null; lastReplace = null; lastOriginal = null; lastReplacedText = null;
   if (IN_WORD) {
     pastedSource = false;
-    els.manual.hidden = true;
-    els.preview.hidden = false;
     els.follow.checked = true;
     els.wholeDoc.checked = false;
-    els.preview.className = "preview empty";
-    els.preview.textContent = "Sélectionnez du texte dans Word…";
+    els.manual.readOnly = false;
+    refreshPreview();
   }
   els.sourceCount.textContent = "";
   switchTab("redac");
@@ -509,8 +518,6 @@ async function pasteSource() {
     // Le texte collé remplace la sélection Word : on arrête de suivre la sélection
     pastedSource = true;
     els.follow.checked = false;
-    els.preview.hidden = true;
-    els.manual.hidden = false;
   }
   if (txt) {
     els.manual.value = txt;
@@ -532,17 +539,18 @@ async function readWord() {
 
 async function refreshPreview() {
   if (!IN_WORD) { updateSourceCount(); return; }
-  if (pastedSource) { updateSourceCount(); return; }
+  if (pastedSource && !els.wholeDoc.checked) { els.manual.readOnly = false; updateSourceCount(); return; }
   try {
     const text = await getSourceText();
+    els.manual.readOnly = els.wholeDoc.checked;
     if (!text) {
-      els.preview.className = "preview empty";
-      els.preview.textContent = els.wholeDoc.checked ? "Le document est vide." : "Sélectionnez du texte dans Word…";
+      els.manual.value = "";
+      els.manual.placeholder = els.wholeDoc.checked ? "Le document est vide." : PLACEHOLDER_CIBLE;
       els.sourceCount.textContent = "";
       return;
     }
-    els.preview.className = "preview";
-    els.preview.textContent = els.wholeDoc.checked ? "Tout le document est ciblé." : text;
+    if (els.wholeDoc.checked) { els.manual.value = ""; els.manual.placeholder = "Tout le document est ciblé."; }
+    else if (document.activeElement !== els.manual) { els.manual.value = text; els.manual.placeholder = PLACEHOLDER_CIBLE; }
     const etat = els.wholeDoc.checked ? "" : !els.follow.checked ? " · figé" : selectionKept ? " · texte d'origine" : "";
     els.sourceCount.textContent = countWords(text).toLocaleString("fr-FR") + " mots · " + text.length.toLocaleString("fr-FR") + " caractères" + etat;
   } catch (e) {
@@ -551,7 +559,6 @@ async function refreshPreview() {
 }
 
 function updateSourceCount() {
-  if (els.manual.hidden) return;
   const t = els.manual.value.trim();
   els.sourceCount.textContent = t ? countWords(t).toLocaleString("fr-FR") + " mots · " + t.length.toLocaleString("fr-FR") + " caractères" : "";
 }
@@ -561,8 +568,6 @@ function setTarget(text) {
   if (IN_WORD) {
     pastedSource = true;
     els.follow.checked = false;
-    els.preview.hidden = true;
-    els.manual.hidden = false;
   }
   els.manual.value = text;
   updateSourceCount();
@@ -605,8 +610,6 @@ async function cleanSource() {
   if (IN_WORD) {
     pastedSource = true;
     els.follow.checked = false;
-    els.preview.hidden = true;
-    els.manual.hidden = false;
   }
   els.manual.value = propre;
   updateSourceCount();
@@ -702,7 +705,7 @@ async function launch() {
   if (selectedAction || styleSeul) {
     // L'action reste choisie : relancer donne une nouvelle variante, toujours depuis le texte d'origine
     const ok = await runAction(selectedAction || Object.assign({}, styleSeul, { estStyle: true }), extra);
-    if (ok) els.prompt.value = "";
+    if (ok) { els.prompt.value = ""; autoGrow(els.prompt); }
   } else if (extra) {
     await sendPrompt(extra);
   } else {
@@ -772,7 +775,7 @@ async function sendPrompt(consigneUtilisateur) {
     toast(IN_WORD ? "Sélectionnez d'abord du texte dans Word." : "Collez d'abord un texte dans « Texte ciblé ».");
     return;
   }
-  els.prompt.value = "";
+  els.prompt.value = ""; autoGrow(els.prompt);
   const ref = docsContext(consigneUtilisateur + " " + (source || ""));
   let content;
   if (suite) {
@@ -1335,7 +1338,9 @@ function closeSettings() {
   closePanels();
 }
 
-function saveSettings() {
+function autoSaveSettings() { saveSettings(true); }
+
+function saveSettings(silencieux) {
   settings = {
     provider: els.provider.value,
     lmsUrl: els.lmsUrl.value.trim() || DEFAULTS.lmsUrl,
@@ -1350,8 +1355,7 @@ function saveSettings() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
   autoModelCache = {};
   updateBadge();
-  closeSettings();
-  toast("Paramètres enregistrés");
+  if (!silencieux) toast("Paramètres enregistrés");
 }
 
 /* ---------------------------------------------------------------------
@@ -1975,7 +1979,7 @@ async function chatSend() {
   const q = els.dprompt.value.trim();
   if (!q) return;
   if (settings.provider === "claude" && !settings.apiKey) { openSettings(); toast("Ajoutez d'abord votre clé API Claude."); return; }
-  els.dprompt.value = "";
+  els.dprompt.value = ""; autoGrow(els.dprompt);
   chatBubble("user", q);
 
   // Recherche qui suit le fil : la question + les deux précédentes

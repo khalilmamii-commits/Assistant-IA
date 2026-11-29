@@ -93,6 +93,8 @@
         <option value="Verdana">Verdana</option>
       </select>
       <select id="set-size" title="Taille du texte">
+        <option value="0.8">Très petite</option>
+        <option value="0.9">Petite</option>
         <option value="1">Taille normale</option>
         <option value="1.15">Grande</option>
         <option value="1.3">Très grande</option>
@@ -109,10 +111,10 @@
       <input type="file" id="import-file" accept=".json,application/json" hidden>
     </div>
 
-    <div class="row">
-      <button id="btn-save" class="primary">Enregistrer</button>
-      <button id="btn-cancel" class="ghost">Fermer</button>
-    </div>
+    <label>Insertion dans Word</label>
+    <label class="toggle plain"><input type="checkbox" id="keep-format" checked> Garder la mise en forme d'origine (police, taille, couleur)</label>
+
+    <p class="hint autosave">Les modifications sont enregistrées automatiquement. Utilisez les icônes en haut pour changer de page.</p>
   </section>
 
   <!-- EXPORT EN PROMPT -->
@@ -126,7 +128,7 @@
     <div class="row">
       <button id="btn-export-copy" class="primary">Copier</button>
       <button id="btn-export-dl" class="ghost">Télécharger</button>
-      <button id="btn-export-close" class="ghost">Fermer</button>
+      <button id="btn-export-close" class="ghost">Retour</button>
     </div>
   </section>
 
@@ -140,7 +142,6 @@
     </div>
     <section id="browse" class="browse"></section>
     <div class="row">
-      <button id="btn-history-close" class="primary">Fermer</button>
       <button id="btn-history-clear" class="ghost">Effacer l'historique</button>
     </div>
   </section>
@@ -207,12 +208,12 @@
         </label>
         <label class="toggle"><input type="checkbox" id="whole-doc"> Tout le document</label>
       </div>
-      <div id="selection-preview" class="preview empty">Sélectionnez du texte dans Word…</div>
-      <textarea id="manual-text" rows="3" placeholder="Collez votre texte ici" hidden></textarea>
+      <div id="selection-preview" class="preview empty" hidden></div>
+      <textarea id="manual-text" rows="3" placeholder="Sélectionnez du texte dans Word, ou écrivez / collez ici…"></textarea>
       <div id="source-count" class="count"></div>
     </section>
 
-    <section id="chat" class="chat result-zone"></section>
+    <section id="chat" class="chat result-zone" data-empty="Le résultat s'affichera ici."></section>
     </div>
   </main>
 
@@ -231,32 +232,29 @@
       <div id="docs-list" class="docs-list"></div>
       <div id="docs-status" class="count"></div>
     </section>
-    <section id="dchat" class="chat result-zone"></section>
+    <section id="dchat" class="chat result-zone" data-empty="Les réponses s'afficheront ici."></section>
   </main>
 
-  <footer id="composer-chat" class="composer-wrap" hidden>
+  <footer id="composer-chat" class="composer-wrap compact" hidden>
     <div class="composer-bar"><span class="muted">Questions sur les documents cochés</span>
       <button id="btn-chat-new" class="link-btn">Nouvelle discussion</button></div>
     <div class="composer">
-      <textarea id="dprompt" rows="2" placeholder="Une question sur les documents…"></textarea>
+      <textarea id="dprompt" rows="1" placeholder="Une question sur les documents…"></textarea>
       <button id="btn-dsend" class="primary send" title="Envoyer"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   </footer>
 
-  <footer id="composer-redac" class="composer-wrap">
+  <footer id="composer-redac" class="composer-wrap compact">
     <div class="composer-bar">
       <span id="sel-pill" class="sel-pill" hidden></span>
       <span id="mode-hint" class="muted"></span>
+      <label class="toggle" id="use-docs-wrap" hidden title="Joindre les passages utiles des documents"><input type="checkbox" id="use-docs" checked> Documents</label>
       <button id="btn-suggest" class="link-btn suggest-btn">Suggestions</button>
     </div>
     <div id="suggest-menu" class="suggest-menu" hidden></div>
     <div class="composer">
-      <textarea id="prompt" rows="2" placeholder="Une consigne pour affiner le texte…"></textarea>
+      <textarea id="prompt" rows="1" placeholder="Une consigne…"></textarea>
       <button id="btn-send" class="primary send" title="Lancer (Entrée)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    </div>
-    <div class="composer-opts">
-      <label class="toggle" id="use-docs-wrap" hidden title="Joindre les passages utiles des documents"><input type="checkbox" id="use-docs" checked> Documents</label>
-      <label class="toggle" id="keep-format-wrap" title="Garde la police, la taille et la couleur du passage d'origine"><input type="checkbox" id="keep-format" checked> Garder la mise en forme</label>
     </div>
   </footer>
 

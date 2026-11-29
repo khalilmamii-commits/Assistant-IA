@@ -544,3 +544,44 @@ body.zoomed { zoom: var(--zoom); height: calc(100vh / var(--zoom)); }
 .msg-tools { gap: 2px; }
 .tool { padding: 2px 4px; font-size: 10px; letter-spacing: -.015em; }
 @media (min-width: 380px) { .tool { padding: 2px 6px; font-size: 10.5px; letter-spacing: 0; } .msg-tools { gap: 3px; } }
+
+/* ===================== v11 ===================== */
+/* Texte ciblé : zone toujours modifiable */
+#manual-text { min-height: 52px; max-height: 140px; resize: vertical; }
+#manual-text[readonly] { background: var(--bg); color: var(--muted); }
+#manual-text::placeholder { color: var(--muted); font-style: italic; }
+
+/* Résultat : zone toujours visible, même vide */
+.result-zone { border: 1px dashed var(--border); border-radius: 8px; padding: 4px 2px; background: var(--card); min-height: 70px; }
+.result-zone:not(:empty) { border-style: solid; }
+.result-zone:empty::before {
+  content: attr(data-empty); display: block; margin: auto; text-align: center;
+  color: var(--muted); font-size: 11.5px; font-style: italic; padding: 18px 6px;
+}
+#chat-main .result-zone { min-height: 90px; }
+
+/* Bandeau consigne compact */
+.composer-wrap.compact { padding: 3px 8px 5px; }
+.composer-wrap.compact .composer-bar { min-height: 14px; margin-bottom: 3px; gap: 6px; font-size: 10.5px; }
+.composer-wrap.compact .composer-bar .toggle { font-size: 10.5px; color: var(--muted); }
+.composer-wrap.compact .composer-bar:has(#sel-pill[hidden]):has(#mode-hint:empty) { margin-bottom: 2px; }
+.composer-wrap.compact .sel-pill { font-size: 10px; padding: 0 6px; }
+.composer-wrap.compact #mode-hint { font-size: 10px; }
+.composer-wrap.compact .suggest-btn { font-size: 10.5px; }
+.composer-wrap.compact .composer { align-items: flex-end; gap: 5px; }
+.composer-wrap.compact textarea {
+  height: 28px; min-height: 28px; max-height: 140px; line-height: 16px;
+  padding: 5px 7px; font-size: 12px; resize: vertical; overflow-y: auto;
+}
+.composer-wrap.compact .send { height: 28px; min-width: 32px; padding: 0 8px; }
+.composer-wrap.compact .send svg { width: 15px; height: 15px; }
+
+/* Paramètres : enregistrement automatique */
+.hint.autosave { margin-top: 10px; font-size: 11px; color: var(--muted); }
+.toggle.plain { display: flex; gap: 6px; align-items: center; font-weight: 400; }
+.settings .toggle.plain { justify-content: flex-start; font-size: 12px; }
+.settings .toggle.plain input { width: auto; flex: none; margin: 0; }
+.composer-wrap.compact .composer-bar { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.composer-wrap.compact .sel-pill { flex: none; white-space: nowrap; }
+.composer-wrap.compact #mode-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.composer-wrap.compact .suggest-btn { flex: none; }
