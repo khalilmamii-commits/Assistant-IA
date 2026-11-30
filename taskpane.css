@@ -585,3 +585,80 @@ body.zoomed { zoom: var(--zoom); height: calc(100vh / var(--zoom)); }
 .composer-wrap.compact .sel-pill { flex: none; white-space: nowrap; }
 .composer-wrap.compact #mode-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .composer-wrap.compact .suggest-btn { flex: none; }
+
+/* ===================== v12 ===================== */
+/* Résultat : même cadre que le texte ciblé (trait plein), avec une marge avant la consigne */
+.result-zone { border-style: solid; margin-bottom: 6px; }
+.texts-zone .result-zone { margin-top: 0; }
+
+/* Barre à glisser entre le texte ciblé et le résultat */
+.splitter2 { height: 10px; margin: 0; }
+.texts-zone .source.sized { display: flex; flex-direction: column; overflow: hidden; }
+.texts-zone .source.sized #manual-text { flex: 1 1 auto; min-height: 36px; max-height: none; height: auto; resize: none; }
+
+/* Consigne repliable */
+.fold-btn { flex: none; border: 0; background: none; padding: 0; width: 16px; height: 16px; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.fold-btn svg { width: 14px; height: 14px; transition: transform .15s; }
+.composer-wrap.folded .fold-btn svg { transform: rotate(-90deg); }
+.composer-wrap.folded .composer, .composer-wrap.folded .suggest-menu { display: none; }
+.composer-wrap.folded .composer-bar { margin-bottom: 0; }
+.composer-wrap .composer-bar .block-title { flex: none; }
+.composer-wrap.compact .composer-bar > .send { height: 24px; min-width: 28px; padding: 0 6px; margin-left: 4px; flex: none; }
+.composer-wrap.compact .composer-bar > .send svg { width: 14px; height: 14px; }
+
+/* Documents : même habillage que la rédaction */
+#chat-main .card { margin-bottom: 6px; border-radius: 8px; }
+.docs-list { max-height: 150px; }
+.docs-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
+.docs-foot .link-btn { margin-left: 0; }
+.doc-item .doc-read { flex: none; margin-left: 0; font-size: 11px; }
+.doc-item .doc-name { cursor: pointer; }
+.doc-item .doc-name:hover { color: var(--accent-dark); text-decoration: underline; }
+.doc-meta-warn { color: #8a5a00; }
+#docs-status { min-height: 14px; }
+
+/* Lecteur de document (lecture seule) */
+.doc-reader { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; background: var(--card); margin-bottom: 6px; overflow: hidden; }
+.reader-head { display: flex; align-items: center; gap: 10px; padding: 6px 9px; border-bottom: 1px solid var(--border); }
+.reader-head .link-btn { margin-left: 0; }
+.reader-head .block-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-info { padding: 6px 9px 0; font-size: 11px; color: var(--muted); }
+.reader-info details { margin-top: 4px; }
+.reader-info summary { cursor: pointer; }
+.reader-info ul { margin: 3px 0 0; padding-left: 16px; }
+.reader-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px 12px; font-size: 12px; line-height: 1.5; user-select: text; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 10px 0 4px; line-height: 1.3; }
+.md h1 { font-size: 15px; } .md h2 { font-size: 14px; } .md h3 { font-size: 13px; } .md h4, .md h5, .md h6 { font-size: 12px; }
+.md p { margin: 5px 0; white-space: pre-wrap; }
+.md ul, .md ol { margin: 4px 0; padding-left: 20px; }
+.md hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
+.md table { border-collapse: collapse; margin: 6px 0; font-size: 11px; display: block; overflow-x: auto; max-width: 100%; }
+.md th, .md td { border: 1px solid var(--border); padding: 2px 6px; text-align: left; vertical-align: top; }
+.md th { background: #f3f4f6; font-weight: 600; }
+.md blockquote { margin: 6px 0; padding: 2px 8px; border-left: 3px solid #cfd4db; color: #555; }
+.md .md-image { border: 1px solid #cfd4db; border-radius: 6px; margin: 6px 0; background: #fafbfc; overflow: hidden; }
+.md .md-image-title { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 2px 8px; border-bottom: 1px solid #e3e5e8; background: #f1f2f4; }
+.md .md-image-body { padding: 5px 8px; font-size: 11.5px; white-space: pre-wrap; }
+.md .md-page { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-top: 1px solid var(--border); margin-top: 12px; padding-top: 3px; }
+.md .md-page:first-child { margin-top: 0; border-top: 0; }
+.md code { background: #f1f2f4; border-radius: 3px; padding: 0 3px; font-size: 11px; }
+
+/* Cohérence : liste de puces numérotées, discrète */
+.msg.assistant .body.coh { white-space: normal; }
+.coh-item { padding: 6px 0; border-top: 1px solid #eff0f2; }
+.coh-item:first-child { border-top: 0; padding-top: 0; }
+.coh-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; font-size: 11.5px; }
+.coh-head::before { content: "•"; color: var(--muted); }
+.coh-n { font-weight: 700; color: var(--accent-dark); }
+.coh-type { color: var(--text); }
+.coh-level { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.coh-level.sure { color: #8a3b35; }
+.coh-expl { font-size: 11.5px; margin: 2px 0 0 13px; }
+.coh-go { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 0 13px; }
+.coh-go .tool { font-size: 10px; padding: 1px 6px; color: var(--muted); }
+
+/* File d'attente du chat Documents */
+#dchat .msg.user.pending { opacity: .5; position: relative; padding-right: 26px; }
+.pending-tag { display: block; font-size: 10px; margin-top: 2px; color: var(--muted); }
+.pending-x { position: absolute; top: 3px; right: 5px; border: 0; background: none; color: var(--text); font-size: 14px; line-height: 1; padding: 0 3px; }
+.pending-x:hover { color: var(--danger); }

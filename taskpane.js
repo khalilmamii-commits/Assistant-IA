@@ -16,23 +16,23 @@
 --------------------------------------------------------------------- */
 const ACTIONS = [
   { label: "Corriger", mode: "correction", tons: false,
-    consigne: "Corrige l'orthographe, la grammaire, la ponctuation, les accords et la typographie française de ce texte (espaces avant ; : ! ?, majuscules accentuées). Ne change ni le style, ni les mots, ni le contenu : modifie uniquement les fautes. Si le texte ne contient aucune faute, réponds uniquement : Phrase correcte." },
+    consigne: "Corrige uniquement les fautes d'orthographe, de grammaire, de ponctuation et de typographie françaises de ce texte. Traite en particulier : les accords (sujet et verbe, participes passés, adjectifs, pluriels), les homophones et confusions courantes (a/à, ou/où, et/est, ce/se, son/sont, ces/ses, leur/leurs, quel/quelle, ça/sa, mais/mes, ni/n'y), les mots manquants ou doublés, les conjugaisons, les majuscules (accentuées comprises) et les espaces avant ; : ! ? et autour des guillemets « ». Typographie technique : une espace entre un nombre et son unité (6 m, 3,5 t, 20 %), abréviations courantes écrites de façon cohérente, majuscules cohérentes dans tout le texte.\nNe modifie pas : les mots du texte (sauf faute avérée), le style, le contenu, l'ordre des mots, les chiffres, les unités, les références, les sigles, les termes techniques, les noms propres ni les mots en langue étrangère. Conserve exactement la mise en forme d'origine : paragraphes, listes, tirets et retours à la ligne.\nDans le doute sur une formulation ou une graphie (nom propre, terme technique, mot inconnu), ne change rien plutôt que de deviner : ne corrige que les fautes certaines.\nSi le texte ne contient aucune faute, réponds uniquement : Phrase correcte. Un texte très court (un mot, une phrase) se traite de la même façon." },
   { label: "Cohérence", mode: "coherence", tons: false,
-    consigne: "Vérifie la cohérence interne de ce texte : chiffres, unités, dimensions, quantités, références, noms, lieux et dates qui se contredisent ou ne concordent pas. Ne modifie pas le texte. Liste chaque incohérence sur une ligne commençant par un tiret, en citant les passages concernés. Si tout est cohérent, réponds uniquement : Aucune incohérence trouvée." },
+    consigne: "Vérifie la cohérence interne de ce texte, sans le modifier et sans proposer de correction. Cherche : les chiffres, unités, dimensions, quantités, références, noms, lieux et dates qui se contredisent ou ne concordent pas ; les calculs faux (un total qui ne correspond pas à la somme des éléments, un pourcentage qui ne tombe pas juste) ; les ordres de grandeur suspects (par exemple une largeur de chaussée de 60 m au lieu de 6 m). Compare le texte uniquement à lui-même, sans source extérieure, et n'invente rien.\nRéponds uniquement par une liste de puces, une par incohérence, numérotées dans l'ordre, chacune écrite exactement sous cette forme :\n- Incohérence 1 · Type : <chiffres, unités, dates, noms, références, calcul ou ordre de grandeur> · <certaine ou à vérifier>\nPassage A : « <extrait recopié mot pour mot, 10 mots maximum> »\nPassage B : « <second extrait recopié mot pour mot, 10 mots maximum ; supprime cette ligne s'il n'y a qu'un seul passage> »\nExplication : <une seule ligne : ce qui ne colle pas, avec les valeurs exactes>\n« certaine » = contradiction ou calcul faux avéré ; « à vérifier » = simple doute. Les extraits doivent être recopiés mot pour mot pour pouvoir être retrouvés dans le document. Si tout est cohérent, réponds uniquement : Aucune incohérence trouvée." },
   { label: "Reformuler", mode: "texte",
-    consigne: "Reformule ce texte pour le rendre plus clair et plus fluide. Garde le sens, le niveau de détail et le registre." },
+    consigne: "Reformule ce texte pour le rendre plus clair et plus fluide. Repère d'abord les informations essentielles du passage (chiffres, décisions, justifications, conditions) et conserve-les toutes. Tu peux alléger ce qui est secondaire (répétitions, tournures lourdes, phrases trop longues) et réorganiser l'ordre des idées si c'est plus clair, mais ne retire jamais un point important et n'ajoute aucune information. Garde exactement les chiffres, unités, références et termes techniques." },
   { label: "Structurer", mode: "texte",
-    consigne: "Réorganise ce texte dans un ordre logique et découpe-le en paragraphes précédés de courts intertitres. Garde autant que possible les phrases d'origine : ne change pas le contenu." },
+    consigne: "Structure ce texte. Repère d'abord les idées principales, regroupe-les par thème et place l'essentiel en premier, dans un ordre logique adapté au type de texte (par exemple du contexte vers la conclusion pour un rapport). Découpe en paragraphes d'une seule idée, chacun précédé d'un intertitre court, neutre et fidèle au contenu, seulement quand le sujet change vraiment : pas de découpage excessif. Garde autant que possible les phrases d'origine, ne supprime aucune information même secondaire et n'en ajoute aucune. Conserve exactement les chiffres, unités et termes techniques. Garde les listes existantes et regroupe-les si elles se recoupent." },
   { label: "Argumenter", mode: "texte",
-    consigne: "Renforce l'argumentation de ce texte : développe le pourquoi de chaque choix et ajoute des justifications techniques. N'invente aucun fait, aucun chiffre ni aucune référence : si une preuve manque, écris [à compléter]." },
+    consigne: "Renforce l'argumentation de ce texte. Repère d'abord les choix et affirmations les plus structurants et renforce-les en priorité. Pour chaque choix, suis ce schéma simple : constat, choix retenu, justification, bénéfice. Appuie-toi sur les arguments classiques du métier (sécurité, coût, durabilité, entretien, confort, contraintes réglementaires), sans citer de norme précise sauf si elle figure dans le texte. N'invente aucun fait, aucun chiffre ni aucune référence : si une preuve manque, écris [à compléter]." },
   { label: "Résumer", mode: "texte",
-    consigne: "Résume ce texte en quelques phrases. Utilise des tirets si une liste est plus lisible." },
+    consigne: "Résume ce texte. Repère d'abord les informations essentielles et garde-les en priorité : chiffres, décisions, conclusions. N'ajoute rien et n'interprète rien : le résumé ne contient que ce qui figure dans le texte, avec les valeurs, unités et termes techniques exacts. Choisis la forme selon le contenu : des tirets pour une énumération, une ou deux phrases pour un raisonnement." },
   { label: "Développer", mode: "texte",
-    consigne: "Développe ce texte avec des transitions et une rédaction plus complète. N'invente aucun chiffre, aucune norme, aucune référence ni aucun fait absent du texte : si une précision manque, écris [à compléter]." },
+    consigne: "Développe ce texte. Repère d'abord les points essentiels et étoffe-les en priorité. Limite-toi à la forme : transitions, enchaînements et phrases complètes, sans ajouter de justification nouvelle (c'est le rôle d'Argumenter). N'invente aucun chiffre, aucune norme, aucune référence ni aucun fait absent du texte : si une précision manque, écris [à compléter]." },
   { label: "Expliquer", mode: "explication",
-    consigne: "Explique ce texte brièvement : de quoi il s'agit, le sens des termes techniques et les points à retenir. Ton explication doit être plus courte que le texte, jamais plus longue." },
+    consigne: "Explique ce texte brièvement. Repère d'abord l'essentiel et explique-le en priorité. Ne réécris pas le texte : éclaire-le seulement. Structure courte et fixe : de quoi il s'agit (une phrase) ; termes clés (chaque terme technique, sigle ou abréviation défini en une phrase, sans jargon) ; points à retenir. Signale en une ligne un point ambigu ou qui manque de précision, s'il y en a. Ton explication doit être plus courte que le texte, jamais plus longue." },
   { label: "Traduire", mode: "texte",
-    consigne: "Traduis ce texte en anglais professionnel." },
+    consigne: "Traduis ce texte en anglais comme le ferait un traducteur professionnel : un anglais naturel et fluide, jamais mot à mot, au registre du texte d'origine. Garde exactement les chiffres, unités, sigles, noms propres, lieux et références. Conserve la structure d'origine (paragraphes, listes) avec une ponctuation adaptée à l'anglais. En cas de terme ambigu, choisis le sens le plus probable, sans commentaire ni note." },
 ];
 
 /* Styles de document : un réglage (un seul choix). Choisi seul, il réécrit le texte dans ce style. */
@@ -145,7 +145,9 @@ const DEFAULTS = {
   protectedTerms: "",                   // termes à ne jamais modifier, un par ligne
   apiKey: "",                           // clé API Anthropic (moteur Claude)
   model: "claude-sonnet-5-5",           // modèle Claude
-  context: "Je suis ingénieur routier / VRD. Mes documents sont des rapports d'études techniques (AVP, PRO, DCE), des notes et des mémoires techniques.",
+  context: "",                          // contexte libre, donné à l'IA à chaque demande
+  wholeDocs: true,                      // envoyer le document entier quand il tient
+  wholeMax: "",                         // limite en caractères (vide = automatique selon le moteur)
   saved: false,
 };
 const MAX_TOKENS_CLAUDE = 8192;   // longueur maximale d'une réponse Claude
@@ -156,6 +158,12 @@ const HISTORY_KEY = "assistant-ia-word.historique";
 const HISTORY_MAX = 30;
 const FAV_KEY = "assistant-ia-word.favoris";
 const DOCS_KEY = "assistant-ia-word.documents";
+const DB_NAME = "assistant-ia-word";          // IndexedDB : documents joints
+const DB_STORE = "docs";
+const AI_IMPORT_KEY = "assistant-ia-word.transcriptionIA";
+let dbPromise = null;
+let importing = false;
+let importController = null;
 const LIBS = {
   pdf: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
   pdfWorker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
@@ -190,7 +198,7 @@ let options = loadOptions();     // { tons: [], forme, longueur, destinataire }
 let selectedAction = null;       // action choisie, lancée par le bouton bleu
 let frozenSource = null;         // texte figé quand « Suivre la sélection » est désactivé
 let browseIndex = -1;            // -1 = conversation en cours ; sinon position dans l'historique
-let docs = loadDocs();           // documents de référence
+let docs = [];                  // documents de référence (chargés depuis IndexedDB au démarrage)
 let pastedSource = false;
 const KEEPFMT_KEY = "assistant-ia-word.garderFormat";
 const PLACEHOLDER_CIBLE = "Sélectionnez du texte dans Word, ou écrivez / collez ici…";
@@ -208,6 +216,10 @@ let currentTab = "redac";
 let chatHistory = [];
 let chatSummary = "";
 let chatPool = [];               // extraits déjà envoyés, gardés dans le même ordre
+let chatPartial = false;         // true : les documents ne tiennent pas en entier, seuls des extraits sont envoyés
+let chatPartialNoted = false;
+let chatQueue = [];              // questions en attente (file d'attente), envoyées à la suite
+let chatRunning = false;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -230,6 +242,9 @@ const els = {
   suggestMenu: $("suggest-menu"), keepFormat: $("keep-format"), promptPanel: $("prompt-panel"), exportSource: $("export-source"), exportText: $("export-text"),
   chatMain: $("chat-main"), chatDocs: $("chat-docs"), dchat: $("dchat"), dprompt: $("dprompt"), dsend: $("btn-dsend"),
   composerRedac: $("composer-redac"), composerChat: $("composer-chat"),
+  docsCard: document.querySelector(".docs-card"), docsAi: $("docs-ai"), importStop: $("btn-import-stop"),
+  docReader: $("doc-reader"), readerTitle: $("reader-title"), readerInfo: $("reader-info"), readerBody: $("reader-body"),
+  dstop: $("btn-dstop"), wholeDocs: $("set-whole-docs"), wholeMax: $("set-whole-max"),
   provider: $("set-provider"), cfgLms: $("cfg-lmstudio"), cfgClaude: $("cfg-claude"),
   lmsUrl: $("set-lms-url"), lmsModel: $("set-lms-model"), testResult: $("test-result"),
   key: $("set-key"), model: $("set-model"), context: $("set-context"),
@@ -262,6 +277,11 @@ function start(inWord) {
   els.lenRange.addEventListener("input", () => { options.longueur = LONGUEURS_X[+els.lenRange.value]; saveOptions(); renderOptions(); });
   els.lenClear.addEventListener("click", (e) => { e.preventDefault(); options.longueur = ""; saveOptions(); renderOptions(); });
   initSplitter();
+  initSplitter2();
+  let repliee = false;
+  try { repliee = localStorage.getItem(FOLD_KEY) === "1"; } catch (_) {}
+  if (repliee) setConsigneFolded(true, false);
+  $("btn-consigne-fold").addEventListener("click", () => setConsigneFolded(!els.composerRedac.classList.contains("folded"), true));
   $("btn-new").addEventListener("click", () => (els.resetBar.hidden = false));
   $("btn-reset-no").addEventListener("click", () => (els.resetBar.hidden = true));
   $("btn-reset-yes").addEventListener("click", resetAll);
@@ -269,8 +289,11 @@ function start(inWord) {
   els.selPill.addEventListener("click", () => selectAction(null));
   $("btn-history").addEventListener("click", openHistory);
   $("btn-docs").addEventListener("click", () => switchTab("chat"));
-  $("btn-docs-clear").addEventListener("click", () => { docs = []; saveDocs(); renderDocs(); });
   els.docsInput.addEventListener("change", () => { addDocuments([...els.docsInput.files]); els.docsInput.value = ""; });
+  try { els.docsAi.checked = localStorage.getItem(AI_IMPORT_KEY) !== "0"; } catch (_) {}
+  els.docsAi.addEventListener("change", () => { try { localStorage.setItem(AI_IMPORT_KEY, els.docsAi.checked ? "1" : "0"); } catch (_) {} });
+  els.importStop.addEventListener("click", () => { if (importController) importController.abort(); });
+  $("btn-reader-back").addEventListener("click", () => { closeReader(); els.composerChat.hidden = currentTab !== "chat"; });
   const drop = els.chatMain; // toute la page Documents accepte les fichiers glissés
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
@@ -317,9 +340,10 @@ function start(inWord) {
   $("btn-export-dl").addEventListener("click", () => downloadText(els.exportText.value, "prompt-assistant-ia.txt"));
   $("btn-export-close").addEventListener("click", openSettings);
   $("btn-chat-new").addEventListener("click", newChat);
-  els.dsend.addEventListener("click", () => (controller ? stopGeneration() : chatSend()));
+  els.dsend.addEventListener("click", chatSend);
+  els.dstop.addEventListener("click", stopGeneration);
   els.dprompt.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!controller) chatSend(); }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatSend(); }
   });
   $("nav-prev").addEventListener("click", () => navigate(+1));
   $("nav-next").addEventListener("click", () => navigate(-1));
@@ -329,7 +353,7 @@ function start(inWord) {
   try { els.keepFormat.checked = localStorage.getItem(KEEPFMT_KEY) !== "0"; } catch (_) {}
   els.keepFormat.addEventListener("change", () => { try { localStorage.setItem(KEEPFMT_KEY, els.keepFormat.checked ? "1" : "0"); } catch (_) {} });
   // Paramètres : enregistrement automatique à chaque modification
-  [els.provider, els.lmsUrl, els.lmsModel, els.key, els.model, els.context, els.rules, els.protectedTerms].forEach((el) => {
+  [els.provider, els.lmsUrl, els.lmsModel, els.key, els.model, els.context, els.rules, els.protectedTerms, els.wholeDocs, els.wholeMax].forEach((el) => {
     el.addEventListener("input", debounce(autoSaveSettings, 400));
     el.addEventListener("change", autoSaveSettings);
   });
@@ -366,10 +390,12 @@ function start(inWord) {
   }
 
   renderDocs();
+  loadDocs().then((list) => { docs = list; updateDocsBadge(); renderDocs(); });
 }
 
 /* Un seul écran à la fois : Rédaction, Documents, Historique, Paramètres */
 function showPanel(panel) {
+  closeReader();
   [els.settings, els.historyPanel, els.promptPanel].forEach((p) => (p.hidden = p !== panel));
   els.main.hidden = true;
   els.chatMain.hidden = true;
@@ -384,6 +410,7 @@ function closePanels() {
   els.composerRedac.hidden = currentTab !== "redac";
   els.composerChat.hidden = currentTab !== "chat";
   if (currentTab === "chat") renderDocs();
+  if (currentTab === "redac") requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
   highlightNav(currentTab === "chat" ? "btn-docs" : "nav-redac");
 }
 function highlightNav(id) {
@@ -392,6 +419,7 @@ function highlightNav(id) {
 
 function switchTab(tab) {
   currentTab = tab;
+  closeReader();
   closePanels();
 }
 
@@ -423,13 +451,14 @@ function resetAll() {
 
 /* Police et taille de tout le panneau : s'appliquent tout de suite et sont gardées */
 function loadAffichage() {
-  try { return Object.assign({ font: "", size: "1" }, JSON.parse(localStorage.getItem(AFFICHAGE_KEY) || "{}")); }
-  catch (_) { return { font: "", size: "1" }; }
+  try { return Object.assign({ font: "", size: "0.8" }, JSON.parse(localStorage.getItem(AFFICHAGE_KEY) || "{}")); }
+  catch (_) { return { font: "", size: "0.8" }; }
 }
 function applyAffichage() {
   const a = loadAffichage();
   if (a.easy === false && a.font === "OpenDyslexic") a.font = "";   // ancien réglage inactif
   els.font.value = a.font; els.size.value = a.size;
+  if (els.size.value !== String(a.size)) els.size.value = "0.8";
   document.body.classList.toggle("custom-font", !!a.font);
   document.body.classList.toggle("dys", a.font === "OpenDyslexic" || a.font === "Lexend" || a.font === "Atkinson Hyperlegible");
   document.documentElement.style.setProperty("--easy-font", a.font ? '"' + a.font + '"' : "inherit");
@@ -456,6 +485,7 @@ function initSplitter() {
     h = Math.min(l.max, Math.max(l.min, h));
     top.style.height = h + "px";
     top.style.maxHeight = "none";
+    relayout2();
     return h;
   };
   let ratio = null;
@@ -481,6 +511,64 @@ function initSplitter() {
     setH(limits().avail * 0.5); ratio = 0.5;
     try { localStorage.setItem(SPLIT_KEY, ratio); } catch (_) {}
   });
+}
+
+/* Barre à glisser entre le texte ciblé et le résultat : chacun garde ses limites */
+const SPLIT2_KEY = "assistant-ia-word.separation2";
+let relayout2 = () => {};
+function initSplitter2() {
+  const sp = $("splitter2"), zone = document.querySelector(".texts-zone");
+  if (!sp || !zone) return;
+  const src = zone.querySelector(".source");
+  const MIN_SRC = 118, MIN_RES = 70;
+  let ratio = null;
+  try { ratio = parseFloat(localStorage.getItem(SPLIT2_KEY)); } catch (_) {}
+  if (!(ratio > 0)) ratio = null;
+  const limits = () => {
+    const total = zone.clientHeight - sp.offsetHeight;
+    return { total, min: MIN_SRC, max: Math.max(MIN_SRC, total - MIN_RES) };
+  };
+  const setH = (h) => {
+    const l = limits();
+    h = Math.min(l.max, Math.max(l.min, h));
+    src.classList.add("sized");
+    src.style.height = h + "px";
+    return h;
+  };
+  relayout2 = () => { if (ratio && zone.clientHeight > 0) setH(ratio * limits().total); };
+  requestAnimationFrame(relayout2);
+  window.addEventListener("resize", relayout2);
+  let startY = 0, startH = 0, dragging = false;
+  sp.addEventListener("pointerdown", (e) => {
+    dragging = true; startY = e.clientY; startH = src.offsetHeight;
+    sp.setPointerCapture(e.pointerId); sp.classList.add("drag"); e.preventDefault();
+  });
+  sp.addEventListener("pointermove", (e) => { if (dragging) setH(startH + e.clientY - startY); });
+  const stop = () => {
+    if (!dragging) return;
+    dragging = false; sp.classList.remove("drag");
+    ratio = src.offsetHeight / limits().total;
+    try { localStorage.setItem(SPLIT2_KEY, ratio); } catch (_) {}
+  };
+  sp.addEventListener("pointerup", stop);
+  sp.addEventListener("pointercancel", stop);
+  sp.addEventListener("dblclick", () => {
+    ratio = null;
+    src.classList.remove("sized"); src.style.height = "";
+    try { localStorage.removeItem(SPLIT2_KEY); } catch (_) {}
+  });
+}
+
+/* Consigne repliable (flèche) : replie le champ ; le bouton d'envoi reste accessible dans la barre */
+const FOLD_KEY = "assistant-ia-word.consigneRepliee";
+function setConsigneFolded(folded, save) {
+  els.composerRedac.classList.toggle("folded", folded);
+  $("btn-consigne-fold").setAttribute("aria-expanded", String(!folded));
+  const bar = els.composerRedac.querySelector(".composer-bar");
+  const zone = els.composerRedac.querySelector(".composer");
+  if (folded) bar.appendChild(els.send); else zone.appendChild(els.send);
+  if (save) { try { localStorage.setItem(FOLD_KEY, folded ? "1" : "0"); } catch (_) {} }
+  window.dispatchEvent(new Event("resize"));
 }
 
 if (typeof Office !== "undefined" && Office.onReady) {
@@ -890,7 +978,15 @@ function showAnswer(bubble, answer, mode, source) {
     bubble.body.textContent = "Texte cohérent — aucune incohérence trouvée.";
     return;
   }
-  if (mode === "coherence") mode = "explication";
+  if (mode === "coherence") {
+    const items = parseCoherence(answer);
+    if (items.length) {
+      renderCoherence(bubble.body, items);
+      addTools(bubble, answer, "explication");
+      return;
+    }
+    mode = "explication";
+  }
   if (mode === "correction" && source) {
     showCorrection(bubble, source, answer);
   } else {
@@ -905,6 +1001,86 @@ function showAnswer(bubble, answer, mode, source) {
     wc.textContent = "Mots : " + n0 + " → " + n1 + (options.longueur && mode === "texte" ? " · cible ≈ " + cibleMots(n0, options.longueur) : "");
     bubble.root.insertBefore(wc, bubble.body.nextSibling);
   }
+}
+
+/* ---------------------------------------------------------------------
+   COHÉRENCE : puces numérotées (type, explication) et bouton « Aller à »
+--------------------------------------------------------------------- */
+function parseCoherence(text) {
+  const items = [];
+  let cur = null;
+  const unq = (t) => t.trim().replace(/^[«"“]\s*/, "").replace(/\s*[»"”]\.?$/, "").trim();
+  (text || "").split("\n").forEach((raw) => {
+    const line = raw.trim();
+    if (!line) return;
+    let m = line.match(/^[-•*]?\s*Incoh[ée]rence\s*(\d+)\s*(.*)$/i);
+    if (m) {
+      const rest = m[2] || "";
+      const type = (rest.match(/Type\s*:\s*([^·|;\n]+)/i) || [])[1];
+      const lvl = rest.match(/(certaine?|[àa]\s*v[ée]rifier)/i);
+      cur = { n: +m[1], type: (type || "").trim(), level: lvl ? (/^certain/i.test(lvl[1]) ? "certaine" : "à vérifier") : "", passages: [], expl: "" };
+      items.push(cur);
+      return;
+    }
+    if (!cur) return;
+    m = line.match(/^Passage\s*[A-Z0-9]?\s*:\s*(.*)$/i);
+    if (m) { const q = unq(m[1]); if (q) cur.passages.push(q); return; }
+    m = line.match(/^Explication\s*:\s*(.*)$/i);
+    if (m) { cur.expl = m[1].trim(); return; }
+    cur.expl += (cur.expl ? " " : "") + line.replace(/^[-•*]\s*/, "");
+  });
+  return items.filter((i) => i.expl || i.passages.length);
+}
+
+function renderCoherence(body, items) {
+  body.textContent = "";
+  body.classList.add("coh");
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  items.forEach((it) => {
+    const box = el("div", "coh-item");
+    const head = el("div", "coh-head");
+    head.appendChild(el("span", "coh-n", "Incohérence " + it.n));
+    if (it.type) head.appendChild(el("span", "coh-type", it.type));
+    if (it.level) head.appendChild(el("span", "coh-level" + (it.level === "certaine" ? " sure" : ""), it.level));
+    box.appendChild(head);
+    if (it.expl) box.appendChild(el("div", "coh-expl", it.expl));
+    if (IN_WORD && it.passages.length) {
+      const go = el("div", "coh-go");
+      it.passages.slice(0, 2).forEach((q, i) => {
+        const b = el("button", "tool", it.passages.length > 1 ? "Aller à " + (i + 1) : "Aller à");
+        b.title = "Sélectionner dans Word : « " + q + " »";
+        b.addEventListener("click", async () => { try { await wordGoTo(q); } catch (e) { toast(e.message); } });
+        go.appendChild(b);
+      });
+      box.appendChild(go);
+    }
+    body.appendChild(box);
+  });
+}
+
+// Retrouve un court extrait dans le document Word et le sélectionne (sans rien surligner de façon permanente)
+async function wordGoTo(passage) {
+  const norm = (t) => t.replace(/[’‘]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, " ").trim();
+  const q = norm(passage);
+  const words = q.split(" ");
+  const base = [q, words.slice(0, 7).join(" "), words.slice(-7).join(" ")];
+  const tries = [];
+  base.forEach((t) => {
+    [t, t.replace(/'/g, "’")].forEach((v) => {
+      v = v.replace(/\^/g, "^^").slice(0, 250);
+      if (v.length >= 3 && !tries.includes(v)) tries.push(v);
+    });
+  });
+  let found = false;
+  await Word.run(async (ctx) => {
+    for (const t of tries) {
+      const res = ctx.document.body.search(t, { matchCase: false });
+      res.load("items");
+      await ctx.sync();
+      if (res.items.length) { res.items[0].select(); await ctx.sync(); found = true; return; }
+    }
+  });
+  if (!found) throw new Error("Passage introuvable dans le document (il a peut-être été modifié).");
 }
 
 function countWords(t) {
@@ -931,21 +1107,23 @@ function protectedList() {
 --------------------------------------------------------------------- */
 function systemPrompt() {
   const lines = [
-    "Tu es un assistant de rédaction intégré dans Microsoft Word, sous forme de panneau latéral. Tu travailles pour un ingénieur routier et VRD qui rédige des rapports d'études (diagnostic, AVP, PRO, DCE), des notices, des documents de marché (CCTP, mémoires techniques) et des e-mails professionnels.",
+    "Tu es un assistant de rédaction technique intégré dans Microsoft Word, sous forme de panneau latéral. Le domaine d'activité choisi dans les réglages précise le vocabulaire à employer.",
+    "",
+    "Écriture :",
+    "- Tu écris comme un rédacteur humain : phrases naturelles, simples et variées, ponctuation sobre, sans tirets d'incise ni points-virgules à répétition, sans formules toutes faites ni tournures de robot.",
+    "- Sois précis et synthétique : va à l'essentiel, chaque phrase doit apporter une information utile, sans remplissage, sans répétition et sans formule de politesse.",
     "",
     "Règles de réponse :",
     "- Quand on te demande de transformer un texte (reformuler, corriger, développer, résumer, traduire, changer de style), réponds UNIQUEMENT avec le texte final, prêt à être collé dans le document : pas d'introduction, pas de conclusion, pas de guillemets, pas de commentaire.",
     "- Écris en texte brut, sans Markdown : pas de **, pas de #, pas de tableau. Pour une liste, utilise des tirets « - ».",
     "- Garde la langue du texte d'origine, sauf demande de traduction.",
     "- Conserve la structure (paragraphes, listes) sauf si la consigne demande de la changer.",
-    "- Va droit au but : aucune introduction, aucune conclusion, aucune phrase de politesse ni de transition inutile.",
     "- Une explication est brève : au plus aussi longue que le texte expliqué, idéalement plus courte.",
     "",
     "Fiabilité technique :",
     "- N'invente jamais de chiffres, de dimensions, de normes, de références réglementaires, de noms de lieux ni de faits absents du texte.",
     "- Si une précision manque pour rédiger correctement, écris [à compléter] à l'endroit concerné.",
-    "- Conserve exactement les valeurs, unités, références et termes techniques du texte d'origine (ex. bordures T2, GNT 0/31.5, EB 10, PR, RN568).",
-    "- Utilise le vocabulaire professionnel du métier : chaussée, structure, couche de roulement, assainissement pluvial, dévoiement de réseaux, maîtrise d'ouvrage, maîtrise d'œuvre.",
+    "- Conserve exactement les valeurs, unités, références, sigles et termes techniques du texte d'origine (ex. « 6,50 m », « 12 % », « art. 3.2 »).",
   ];
   const rules = (settings.rules || "").split("\n").map((r) => r.trim()).filter(Boolean);
   if (rules.length) lines.push("", "Règles personnelles de l'utilisateur (à respecter toujours) :", ...rules.map((r) => "- " + r));
@@ -1277,13 +1455,14 @@ function showError(message) {
 }
 
 function setBusy(busy) {
-  [els.send, els.dsend].forEach((b) => {
+  [els.send].forEach((b) => {
     b.innerHTML = busy ? ICONE_STOP : ICONE_ENVOI;
     b.title = busy ? "Arrêter" : "Envoyer";
     b.classList.toggle("stop", busy);
   });
+  els.dstop.hidden = !busy;
   document.querySelectorAll(".action, .chip, .nav-btn").forEach((b) => (b.disabled = busy));
-  if (!busy) { controller = null; renderOptions(); renderFavorites(); updateNav(); }
+  if (!busy) { controller = null; renderOptions(); renderFavorites(); updateNav(); setTimeout(chatPump, 0); }
 }
 
 function updateBadge() { /* l'étiquette du moteur n'est plus affichée */ }
@@ -1329,6 +1508,8 @@ function openSettings() {
   els.context.value = settings.context;
   els.rules.value = settings.rules || "";
   els.protectedTerms.value = settings.protectedTerms || "";
+  els.wholeDocs.checked = settings.wholeDocs !== false;
+  els.wholeMax.value = settings.wholeMax || "";
   els.testResult.hidden = true;
   showProviderFields();
   showPanel(els.settings);
@@ -1350,6 +1531,8 @@ function saveSettings(silencieux) {
     context: els.context.value.trim(),
     rules: els.rules.value.trim(),
     protectedTerms: els.protectedTerms.value.trim(),
+    wholeDocs: els.wholeDocs.checked,
+    wholeMax: els.wholeMax.value.trim(),
     saved: true,
   };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
@@ -1568,7 +1751,8 @@ function showBrowse(h, isCurrent) {
   rt.textContent = "Résultat";
   const rb = document.createElement("div");
   rb.className = "body";
-  setRich(rb, h.answer);
+  const itemsCoh = h.mode === "coherence" ? parseCoherence(h.answer) : [];
+  if (itemsCoh.length) renderCoherence(rb, itemsCoh); else setRich(rb, h.answer);
   res.append(rt, rb);
   if (h.source && h.mode !== "explication" && h.mode !== "coherence") {
     const wc = document.createElement("div");
@@ -1676,16 +1860,53 @@ async function importSettings(e) {
 }
 
 /* ---------------------------------------------------------------------
-   DOCUMENTS DE RÉFÉRENCE : extraction du texte et recherche des passages
+   DOCUMENTS DE RÉFÉRENCE : import, transcription, nettoyage et recherche
+   Les documents sont gardés dans IndexedDB (sur cet ordinateur), sans la
+   limite de taille de localStorage.
 --------------------------------------------------------------------- */
-function loadDocs() {
-  try { return JSON.parse(localStorage.getItem(DOCS_KEY) || "[]"); } catch (_) { return []; }
+function openDb() {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB indisponible"));
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(DB_STORE, { keyPath: "name" });
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  return dbPromise;
 }
-function saveDocs() {
-  try { localStorage.setItem(DOCS_KEY, JSON.stringify(docs)); }
-  catch (_) { toast("Documents trop volumineux pour être gardés après fermeture : ils restent disponibles pour cette séance."); }
+function idbDo(mode, fn) {
+  return openDb().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, mode);
+    const req = fn(tx.objectStore(DB_STORE));
+    tx.oncomplete = () => resolve(req ? req.result : undefined);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  }));
+}
+async function loadDocs() {
+  let list = [];
+  try { list = (await idbDo("readonly", (s) => s.getAll())) || []; } catch (_) {}
+  // Reprise des documents de l'ancienne version (localStorage)
+  try {
+    const old = JSON.parse(localStorage.getItem(DOCS_KEY) || "[]");
+    if (old.length) {
+      for (const d of old) {
+        if (!list.some((x) => x.name === d.name)) list.push(d);
+        await idbDo("readwrite", (s) => s.put(d));
+      }
+      localStorage.removeItem(DOCS_KEY);
+    }
+  } catch (_) {}
+  return list;
+}
+function saveDoc(d) {
   updateDocsBadge();
+  idbDo("readwrite", (s) => s.put(d)).catch(() => toast("Impossible d'enregistrer « " + d.name + " » : il reste disponible pour cette séance."));
 }
+function deleteDoc(name) { idbDo("readwrite", (s) => s.delete(name)).catch(() => {}); }
+function saveDocs() { updateDocsBadge(); }
 
 function updateDocsBadge() {
   const actifs = docs.filter((d) => d.use).length;
@@ -1693,7 +1914,6 @@ function updateDocsBadge() {
   els.docsCount.textContent = actifs;
   els.useDocsWrap.hidden = !actifs;
   els.useDocsWrap.lastChild.textContent = " Documents (" + actifs + ")";
-
 }
 
 function loadScript(url) {
@@ -1722,12 +1942,10 @@ function chunkText(text, label) {
   return out;
 }
 
+// Word, texte et Markdown : extraction directe du texte
 async function extractDocument(file) {
-  const name = file.name;
-  const ext = name.split(".").pop().toLowerCase();
-  if (ext === "txt" || ext === "md") {
-    return chunkText(await file.text(), "");
-  }
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "txt" || ext === "md") return chunkText(await file.text(), "");
   if (ext === "docx") {
     await loadScript(LIBS.docx);
     const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
@@ -1735,42 +1953,309 @@ async function extractDocument(file) {
     chunks.forEach((c, i) => (c.label = "partie " + (i + 1)));
     return chunks;
   }
-  if (ext === "pdf") {
-    await loadScript(LIBS.pdf);
-    const pdfjs = window.pdfjsLib;
-    pdfjs.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
-    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-    const chunks = [];
-    for (let n = 1; n <= pdf.numPages; n++) {
-      els.docsStatus.textContent = "Lecture de « " + name + " » : page " + n + " / " + pdf.numPages + "…";
-      const page = await pdf.getPage(n);
-      const content = await page.getTextContent();
-      let txt = "";
-      content.items.forEach((it) => { txt += it.str + (it.hasEOL ? "\n" : " "); });
-      chunkText(txt, "p. " + n).forEach((c) => chunks.push(c));
-    }
-    if (chunks.reduce((s, c) => s + c.text.length, 0) < pdf.numPages * 30) {
-      throw new Error("ce PDF semble scanné (image sans texte lisible)");
-    }
-    return chunks;
-  }
   throw new Error("format non pris en charge (PDF, .docx, .txt ou .md uniquement)");
 }
 
-async function addDocuments(files) {
-  for (const file of files) {
-    els.docsStatus.textContent = "Lecture de « " + file.name + " »…";
-    try {
-      const chunks = await extractDocument(file);
-      if (!chunks.length) throw new Error("aucun texte trouvé");
-      docs = docs.filter((d) => d.name !== file.name);
-      docs.push({ name: file.name, chunks, chars: chunks.reduce((s, c) => s + c.text.length, 0), use: true });
-      saveDocs();
-      els.docsStatus.textContent = "« " + file.name + " » ajouté.";
-    } catch (e) {
-      els.docsStatus.textContent = "Échec — « " + file.name + " » : " + e.message + ".";
+/* ----- PDF : chaque page est lue par l'IA et réécrite en Markdown ----- */
+const TRANSCRIPTION_SYSTEM = [
+  "Tu es un outil de transcription de documents. Tu reçois l'image d'une page (et, quand il existe, le texte extrait automatiquement de cette page). Tu la transcris en Markdown, fidèlement et en entier.",
+  "",
+  "Règles :",
+  "- Recopie tout le texte mot pour mot : sans résumer, sans reformuler, sans corriger, sans rien ajouter. Seule exception : tu peux recoller un mot coupé en fin de ligne.",
+  "- Conserve la structure et la mise en forme : titres et sous-titres (#, ##, ###), gras (**mot**), italique (*mot*), listes à puces (-), listes numérotées et numérotation d'origine des articles (par exemple 3.2.1).",
+  "- Les tableaux deviennent des tableaux Markdown (une ligne d'en-têtes, la ligne de séparation |---|---|, puis une ligne par rangée). Recopie chaque cellule avec ses nombres exacts. Cellule vide : laisse-la vide. Cellules fusionnées : répète la valeur dans chaque colonne concernée.",
+  "- Les chiffres, unités, références, sigles et noms propres sont recopiés exactement. Si le texte extrait automatiquement est fourni, appuie-toi sur lui pour l'orthographe exacte et les chiffres ; l'image sert pour la structure et pour ce qui n'est pas dans ce texte.",
+  "- Photos, plans, schémas, logos : place un encadré en citation, sur ce modèle :",
+  "> **Image**",
+  "> description très courte, puis, mot pour mot, tout le texte lisible dans l'image (légende, cotes, cartouche, panneaux)",
+  "- Un passage illisible s'écrit [illisible] : ne devine jamais.",
+  "- Garde l'ordre de lecture de la page. N'ajoute ni numéro de page ni commentaire. Si la page est vide, réponds uniquement : [page vide]",
+  "- Réponds uniquement avec le Markdown de la page : sans introduction, sans balise ```, sans conclusion.",
+].join("\n");
+
+const VERIF_SYSTEM = [
+  "Tu relis la transcription de pages d'un document technique (chaque page est précédée de son repère [p. N]). Tu cherches uniquement les incohérences de nombres : totaux qui ne correspondent pas à la somme des lignes, pourcentages faux, valeur décalée dans la mauvaise colonne, unités incohérentes, même grandeur avec deux valeurs différentes, ordres de grandeur suspects (par exemple 60 m au lieu de 6 m), calculs de tableau qui ne tombent pas juste (quantité × prix unitaire = total). Contrôle en particulier tous les tableaux : totaux, colonnes, valeurs décalées.",
+  "",
+  "Règles :",
+  "- Ne corrige rien et n'invente rien.",
+  "- Écris chaque point sur une ligne qui commence par un tiret, exactement sous cette forme : - p. N : constat précis, avec les valeurs exactes citées (certaine) ou (à vérifier)",
+  "- « certaine » = calcul ou contradiction avérés ; « à vérifier » = simple doute.",
+  "- S'il n'y a rien à signaler, réponds uniquement : Aucune incohérence.",
+].join("\n");
+
+function visionMessage(text, dataUrl) {
+  if (settings.provider === "claude") {
+    const m = dataUrl.match(/^data:(image\/[a-z+]+);base64,(.*)$/);
+    return { role: "user", content: [
+      { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
+      { type: "text", text },
+    ] };
+  }
+  return { role: "user", content: [
+    { type: "text", text },
+    { type: "image_url", image_url: { url: dataUrl } },
+  ] };
+}
+
+async function renderPageImage(page) {
+  const base = page.getViewport({ scale: 1 });
+  const scale = Math.min(2.2, 1600 / Math.max(base.width, base.height));
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+  const url = canvas.toDataURL("image/jpeg", 0.88);
+  canvas.width = canvas.height = 0;
+  return url;
+}
+
+// Retire l'éventuelle enveloppe ```markdown de la réponse (sans toucher au Markdown lui-même)
+function cleanMd(t) {
+  t = withoutThinking(t || "").trim();
+  const m = t.match(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i);
+  if (m) t = m[1].trim();
+  if (/^\[page vide\]\.?$/i.test(t)) return "";
+  return t;
+}
+
+async function transcribePage(dataUrl, native, signal) {
+  const call = settings.provider === "claude" ? callClaude : callLMStudio;
+  let consigne = "Transcris cette page en Markdown.";
+  if (native) consigne += "\n\nTexte extrait automatiquement de cette page (à utiliser pour l'orthographe exacte et les chiffres) :\n<<<\n" + native.slice(0, 8000) + "\n>>>";
+  else consigne += " Aucun texte n'a pu être extrait automatiquement : lis uniquement l'image.";
+  let raw = "";
+  await call([visionMessage(consigne, dataUrl)], (t) => (raw += t), signal, 0.1, TRANSCRIPTION_SYSTEM);
+  return cleanMd(raw);
+}
+
+// Nettoyage par code (sans IA) : pages vides, page de garde, sommaire, en-têtes et pieds de page répétés.
+// Les numéros de page sont conservés : chaque page garde son repère « p. N ».
+function cleanPages(raw) {
+  const plain = (t) => t.replace(/[*_`#>|\-]/g, " ").replace(/\s+/g, " ").trim();
+  const norm = (l) => l.toLowerCase().replace(/\d/g, "#").replace(/[^a-zà-ÿ#]+/g, "");
+  const numerotation = (n) => /^(page|p|folio)?#{1,6}$/.test(n);   // « Page 3 / 20 » : numéro de page, conservé
+  // Longueur du contenu utile d'une page, sans ses lignes de simple numérotation
+  const utile = (t) => plain(t.split("\n").filter((l) => !numerotation(norm(l.trim()))).join("\n")).length;
+  const txt = raw.map((r) => r.md.trim());
+  const removed = [];
+  const ranges = (nums) => {
+    const out = [];
+    nums.forEach((n) => {
+      const last = out[out.length - 1];
+      if (last && last[1] === n - 1) last[1] = n; else out.push([n, n]);
+    });
+    return out.map((r) => (r[0] === r[1] ? "p. " + r[0] : "p. " + r[0] + "–" + r[1])).join(", ");
+  };
+
+  // 1. pages vides
+  const vides = [];
+  txt.forEach((t, i) => { if (t && utile(t) < 12) { txt[i] = ""; vides.push(i + 1); } });
+  if (vides.length) removed.push("pages vides (" + ranges(vides) + ")");
+
+  // 2. page de garde : première page très courte, sans phrases
+  if (txt.length > 1 && txt[0]) {
+    const lignes = txt[0].split("\n").filter((l) => l.trim());
+    const phrases = lignes.filter((l) => /[.;:]\s*$/.test(l)).length;
+    if (txt[0].length < 450 && phrases <= 1 && !/\|/.test(txt[0])) { txt[0] = ""; removed.push("page de garde (p. 1)"); }
+  }
+
+  // 3. sommaire / table des matières (dans les premières pages)
+  const sommaires = [];
+  const limite = Math.max(12, Math.ceil(txt.length * 0.15));
+  txt.forEach((t, i) => {
+    if (!t || i >= limite) return;
+    const lignes = t.split("\n").map((l) => l.trim()).filter(Boolean);
+    const titre = /^\W*(#+\s*)?\**\s*(sommaire|table des mati[eè]res)\b/i.test(lignes.slice(0, 3).join("\n"));
+    const pointilles = lignes.filter((l) => !/^\|/.test(l) && /(\.{3,}|…|\s{3,})\s*\d{1,4}\s*$/.test(l)).length;
+    if ((titre && lignes.length >= 5) || (lignes.length >= 8 && pointilles / lignes.length >= 0.6)) { txt[i] = ""; sommaires.push(i + 1); }
+  });
+  if (sommaires.length) removed.push("sommaire (" + ranges(sommaires) + ")");
+
+  const avant4 = txt.slice();
+  // 4. en-têtes et pieds de page répétés (3 premières et 3 dernières lignes de chaque page)
+  const actives = txt.filter(Boolean).length;
+  const compte = {};
+  const bords = (lignes) => {
+    const idx = [];
+    const nz = lignes.map((l, k) => [l, k]).filter(([l]) => l.trim());
+    nz.slice(0, 3).forEach(([, k]) => idx.push(k));
+    nz.slice(-3).forEach(([, k]) => { if (!idx.includes(k)) idx.push(k); });
+    return idx;
+  };
+  txt.forEach((t) => {
+    if (!t) return;
+    const lignes = t.split("\n");
+    const vus = new Set();
+    bords(lignes).forEach((k) => {
+      const l = lignes[k].trim();
+      const n = norm(l);
+      if (!n || l.length > 160 || /^\|/.test(l) || /^>/.test(l) || numerotation(n)) return;
+      if (!vus.has(n)) { vus.add(n); compte[n] = (compte[n] || 0) + 1; }
+    });
+  });
+  const seuil = Math.max(3, Math.ceil(actives * 0.4));
+  let nbLignes = 0;
+  txt.forEach((t, i) => {
+    if (!t) return;
+    const lignes = t.split("\n");
+    const drop = new Set();
+    bords(lignes).forEach((k) => {
+      const l = lignes[k].trim();
+      const n = norm(l);
+      if (n && compte[n] >= seuil && l.length <= 160 && !/^\|/.test(l) && !/^>/.test(l) && !numerotation(n)) drop.add(k);
+    });
+    if (drop.size) {
+      nbLignes += drop.size;
+      txt[i] = lignes.filter((_, k) => !drop.has(k)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
     }
-    renderDocs();
+  });
+  if (nbLignes) removed.push("en-têtes et pieds de page répétés (" + nbLignes + " lignes)");
+  // pages qui ne contenaient que des en-têtes / pieds de page : vides
+  const videsApres = [];
+  txt.forEach((t, i) => { if (avant4[i] && (!t || utile(t) < 12)) { txt[i] = ""; videsApres.push(i + 1); } });
+  if (videsApres.length) removed.push("pages vides (" + ranges(videsApres) + ")");
+
+  return { pages: txt.map((t, i) => ({ n: i + 1, text: t })), removed };
+}
+
+// Relecture des nombres par l'IA, par groupes de pages ; ne corrige rien, signale seulement
+async function verifyNumbers(pages, signal, onProgress) {
+  const call = settings.provider === "claude" ? callClaude : callLMStudio;
+  const limite = settings.provider === "claude" ? 30000 : 7000;
+  const groupes = [];
+  let cur = [], len = 0;
+  pages.filter((p) => p.text).forEach((p) => {
+    if (cur.length && len + p.text.length > limite) { groupes.push(cur); cur = []; len = 0; }
+    cur.push(p); len += p.text.length;
+  });
+  if (cur.length) groupes.push(cur);
+  const checks = [];
+  for (let g = 0; g < groupes.length; g++) {
+    if (signal.aborted) { const e = new Error("interrompu"); e.name = "AbortError"; throw e; }
+    onProgress(g + 1, groupes.length);
+    const texte = groupes[g].map((p) => "[p. " + p.n + "]\n" + p.text).join("\n\n");
+    let raw = "";
+    await call([{ role: "user", content: "Voici la transcription des pages :\n\n" + texte }], (t) => (raw += t), signal, 0.1, VERIF_SYSTEM);
+    cleanText(withoutThinking(raw), true).split("\n").forEach((l) => {
+      const m = l.trim().match(/^[-•*]\s*p\.?\s*(\d+)\s*[:–—-]\s*(.+)$/i);
+      if (m) checks.push({ page: +m[1], text: m[2].trim(), kind: "nombres" });
+    });
+  }
+  return checks;
+}
+
+async function importPdf(file, signal, useAI) {
+  const status = (t) => { els.docsStatus.textContent = t; };
+  await loadScript(LIBS.pdf);
+  const pdfjs = window.pdfjsLib;
+  pdfjs.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker;
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const abort = () => { const e = new Error("interrompu"); e.name = "AbortError"; return e; };
+  let aiOK = useAI, probleme = "";
+  const raw = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    if (signal.aborted) throw abort();
+    status("« " + file.name + " » : " + (aiOK ? "transcription par l'IA, page " : "lecture, page ") + n + " / " + pdf.numPages + "…");
+    const page = await pdf.getPage(n);
+    const content = await page.getTextContent();
+    let native = "";
+    content.items.forEach((it) => { native += it.str + (it.hasEOL ? "\n" : " "); });
+    native = native.replace(/[ \t]+\n/g, "\n").replace(/[ \t]{2,}/g, " ").trim();
+    let md = "", via = "texte";
+    if (aiOK) {
+      try {
+        md = await transcribePage(await renderPageImage(page), native, signal);
+        if (md) via = "ia";
+      } catch (e) {
+        if (e.name === "AbortError") throw e;
+        aiOK = false; probleme = e.message.split("\n")[0];
+      }
+    }
+    if (!md) md = native;
+    raw.push({ n, native, md, via });
+    if (page.cleanup) page.cleanup();
+  }
+  if (!raw.some((r) => r.md.trim())) {
+    throw new Error("ce PDF ne contient aucun texte lisible" + (probleme ? " et l'IA n'a pas pu lire les images (" + probleme + ")" : " : activez la transcription IA, avec un modèle qui lit les images"));
+  }
+
+  const { pages, removed } = cleanPages(raw);
+  const checks = [];
+  // Comparaison du nombre de caractères avant / après transcription
+  const alnum = (t) => (t.match(/[0-9A-Za-zÀ-ÿ]/g) || []).length;
+  raw.forEach((r) => {
+    if (r.via !== "ia" || r.native.length < 200) return;
+    const a = alnum(r.md), b = alnum(r.native);
+    if (b && a < 0.7 * b) checks.push({ page: r.n, kind: "texte", text: "la transcription semble incomplète (" + Math.round((100 * a) / b) + " % du texte d'origine) — comparez avec le PDF" });
+  });
+  if (aiOK && useAI) {
+    try {
+      const nombres = await verifyNumbers(pages, signal, (g, t) => status("« " + file.name + " » : vérification des nombres, partie " + g + " / " + t + "…"));
+      nombres.forEach((c) => checks.push(c));
+    } catch (e) {
+      if (e.name === "AbortError") throw e;
+      probleme = probleme || "vérification des nombres impossible (" + e.message.split("\n")[0] + ")";
+    }
+  }
+  checks.sort((x, y) => x.page - y.page);
+  const nIA = raw.filter((r) => r.via === "ia").length;
+  const chunks = [];
+  pages.forEach((p) => { if (p.text) chunkText(p.text, "p. " + p.n).forEach((c) => chunks.push(c)); });
+  if (!chunks.length) throw new Error("aucun texte trouvé");
+  return {
+    name: file.name, use: true,
+    chunks, chars: chunks.reduce((s, c) => s + c.text.length, 0),
+    pages, nPages: pdf.numPages, removed, checks,
+    via: nIA === raw.length ? "ia" : nIA ? "mixte" : "texte",
+    note: useAI && probleme ? "Transcription IA incomplète ou indisponible : " + probleme : "",
+  };
+}
+
+async function importDocument(file, signal) {
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "pdf") {
+    let useAI = els.docsAi.checked;
+    if (useAI && settings.provider === "claude" && !settings.apiKey) {
+      useAI = false;
+      toast("Clé API Claude absente : le PDF est lu en texte brut.");
+    }
+    return importPdf(file, signal, useAI);
+  }
+  const chunks = await extractDocument(file);
+  if (!chunks.length) throw new Error("aucun texte trouvé");
+  return { name: file.name, use: true, chunks, chars: chunks.reduce((s, c) => s + c.text.length, 0), pages: null, nPages: 0, removed: [], checks: [], via: "texte", note: "" };
+}
+
+async function addDocuments(files) {
+  if (importing) { toast("Un import est déjà en cours."); return; }
+  importing = true;
+  importController = new AbortController();
+  els.importStop.hidden = false;
+  try {
+    for (const file of files) {
+      if (importController.signal.aborted) break;
+      els.docsStatus.textContent = "Lecture de « " + file.name + " »…";
+      try {
+        const doc = await importDocument(file, importController.signal);
+        docs = docs.filter((d) => d.name !== file.name);
+        docs.push(doc);
+        saveDoc(doc);
+        const bits = [];
+        if (doc.nPages) bits.push(doc.nPages + " pages");
+        if (doc.via === "ia") bits.push("transcrit par l'IA"); else if (doc.via === "mixte") bits.push("transcrit en partie par l'IA");
+        if (doc.checks.length) bits.push(doc.checks.length + " point" + (doc.checks.length > 1 ? "s" : "") + " à relire");
+        els.docsStatus.textContent = "« " + file.name + " » ajouté" + (bits.length ? " · " + bits.join(" · ") : "") + (doc.note ? ". " + doc.note : ".");
+      } catch (e) {
+        if (e.name === "AbortError") { els.docsStatus.textContent = "Import interrompu."; break; }
+        els.docsStatus.textContent = "Échec — « " + file.name + " » : " + e.message + ".";
+      }
+      renderDocs();
+    }
+  } finally {
+    importing = false;
+    importController = null;
+    els.importStop.hidden = true;
   }
 }
 
@@ -1787,23 +2272,124 @@ function renderDocs() {
     cb.type = "checkbox";
     cb.checked = d.use;
     cb.title = "Utiliser ce document";
-    cb.addEventListener("change", () => { d.use = cb.checked; saveDocs(); });
+    cb.addEventListener("change", () => { d.use = cb.checked; saveDoc(d); });
     const info = document.createElement("div");
     info.className = "doc-info";
-    const pages = d.chunks.filter((c) => /^p\. /.test(c.label)).map((c) => c.label);
-    info.innerHTML = "";
-    const n = document.createElement("div"); n.className = "doc-name"; n.textContent = d.name;
+    const n = document.createElement("div"); n.className = "doc-name"; n.textContent = d.name; n.title = "Ouvrir le document en lecture";
+    n.addEventListener("click", () => openReader(d));
     const m = document.createElement("div"); m.className = "muted";
-    m.textContent = Math.round(d.chars / 1000) + " k caractères" + (pages.length ? " · " + new Set(pages).size + " pages" : "");
+    const nChecks = (d.checks || []).length;
+    m.textContent = Math.round(d.chars / 1000) + " k caractères" + (d.nPages ? " · " + d.nPages + " pages" : "") +
+      (d.via === "ia" ? " · transcrit" : "") + (nChecks ? " · " : "");
+    if (nChecks) { const w = document.createElement("span"); w.className = "doc-meta-warn"; w.textContent = nChecks + " à relire"; m.appendChild(w); }
     info.append(n, m);
+    const read = document.createElement("button");
+    read.className = "link-btn doc-read";
+    read.textContent = "Lire";
+    read.title = "Ouvrir le document (lecture seule)";
+    read.addEventListener("click", () => openReader(d));
     const del = document.createElement("button");
     del.className = "fav-del";
     del.textContent = "×";
     del.title = "Retirer";
-    del.addEventListener("click", () => { docs = docs.filter((x) => x !== d); saveDocs(); renderDocs(); });
-    item.append(cb, info, del);
+    del.addEventListener("click", () => { docs = docs.filter((x) => x !== d); deleteDoc(d.name); updateDocsBadge(); renderDocs(); });
+    item.append(cb, info, read, del);
     els.docsList.appendChild(item);
   });
+}
+
+/* ----- Lecteur de document (lecture seule) ----- */
+function escHtml(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function mdInline(t) {
+  return escHtml(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>");
+}
+function mdToHtml(src) {
+  const lines = (src || "").replace(/\r/g, "").split("\n");
+  const out = [];
+  const isRow = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const isSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  const splitRow = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const isItem = (l) => /^\s*([-*•]|\d+[.)])\s+/.test(l);
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (isRow(line) && i + 1 < lines.length && isSep(lines[i + 1])) {
+      const head = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && isRow(lines[i])) { rows.push(splitRow(lines[i])); i++; }
+      out.push("<table><thead><tr>" + head.map((c) => "<th>" + mdInline(c) + "</th>").join("") + "</tr></thead><tbody>" +
+        rows.map((r) => "<tr>" + r.map((c) => "<td>" + mdInline(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const q = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+      if (/^\**\s*image\s*\**\s*:?$/i.test((q[0] || "").trim())) {
+        out.push('<div class="md-image"><div class="md-image-title">Image</div><div class="md-image-body">' + q.slice(1).map(mdInline).join("<br>") + "</div></div>");
+      } else {
+        out.push("<blockquote>" + q.map(mdInline).join("<br>") + "</blockquote>");
+      }
+      continue;
+    }
+    let m = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
+    if (m) { out.push("<h" + m[1].length + ">" + mdInline(m[2]) + "</h" + m[1].length + ">"); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+    if (isItem(line)) {
+      const ordered = /^\s*\d+[.)]\s+/.test(line);
+      const items = [];
+      while (i < lines.length && isItem(lines[i])) { items.push(lines[i].replace(/^\s*([-*•]|\d+[.)])\s+/, "")); i++; }
+      out.push((ordered ? "<ol>" : "<ul>") + items.map((t) => "<li>" + mdInline(t) + "</li>").join("") + (ordered ? "</ol>" : "</ul>"));
+      continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^\s*>/.test(lines[i]) && !/^\s{0,3}#{1,6}\s/.test(lines[i]) && !isItem(lines[i]) && !(isRow(lines[i]) && i + 1 < lines.length && isSep(lines[i + 1]))) {
+      para.push(lines[i]); i++;
+    }
+    if (!para.length) { para.push(lines[i]); i++; }
+    out.push("<p>" + para.map(mdInline).join("<br>") + "</p>");
+  }
+  return out.join("\n");
+}
+
+function openReader(d) {
+  els.readerTitle.textContent = d.name;
+  const info = els.readerInfo;
+  info.textContent = "";
+  const line = (t) => { const p = document.createElement("div"); p.textContent = t; info.appendChild(p); };
+  line((d.nPages ? d.nPages + " pages · " : "") + Math.round(d.chars / 1000) + " k caractères · " +
+    (d.via === "ia" ? "transcrit par l'IA" : d.via === "mixte" ? "transcrit en partie par l'IA" : "texte brut") + " · lecture seule");
+  if ((d.removed || []).length) line("Retiré au nettoyage : " + d.removed.join(" ; ") + ".");
+  if (d.note) line(d.note);
+  if ((d.checks || []).length) {
+    const det = document.createElement("details");
+    const sum = document.createElement("summary");
+    sum.textContent = "À relire : " + d.checks.length + " point" + (d.checks.length > 1 ? "s" : "") + " signalé" + (d.checks.length > 1 ? "s" : "");
+    const ul = document.createElement("ul");
+    d.checks.forEach((c) => { const li = document.createElement("li"); li.textContent = "p. " + c.page + " — " + c.text; ul.appendChild(li); });
+    det.append(sum, ul);
+    info.appendChild(det);
+  }
+  const body = els.readerBody;
+  if (d.pages) {
+    body.innerHTML = d.pages.filter((p) => p.text).map((p) => '<div class="md-page">p. ' + p.n + "</div>" + mdToHtml(p.text)).join("\n");
+  } else {
+    body.innerHTML = mdToHtml(d.chunks.map((c) => c.text).join("\n\n"));
+  }
+  body.scrollTop = 0;
+  els.docsCard.hidden = true;
+  els.dchat.hidden = true;
+  els.docReader.hidden = false;
+  els.composerChat.hidden = true;
+}
+function closeReader() {
+  els.docReader.hidden = true;
+  els.docsCard.hidden = false;
+  els.dchat.hidden = false;
 }
 
 const MOTS_VIDES = new Set("les des une pour par sur dans avec aux est sont qui que quoi dont ces cette son ses leur leurs pas plus mais ont été être fait faire tout tous toute toutes comme elle ils nous vous lui entre selon sans sous vers chez donc ainsi alors aussi bien quel quelle quels quelles".split(" "));
@@ -1813,14 +2399,32 @@ function motsCles(t) {
 }
 
 const normTxt = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-function docsBudget() { return settings.provider === "claude" ? 60000 : 6000; }
+function docsBudget() { return settings.provider === "claude" ? 60000 : 6000; }   // extraits seuls
+function wholeLimit() {                                                           // document entier
+  const n = parseInt(settings.wholeMax, 10);
+  return n > 0 ? n : (settings.provider === "claude" ? 300000 : 40000);
+}
+// Tout le texte des documents cochés s'il tient ; sinon les extraits les plus pertinents
+function pickChunks(all) {
+  const total = all.reduce((s, c) => s + c.text.length, 0);
+  const limit = settings.wholeDocs !== false ? Math.max(wholeLimit(), docsBudget()) : docsBudget();
+  if (total <= limit) return { chosen: all, partial: false };
+  const budget = docsBudget();
+  const chosen = [];
+  let used = 0;
+  all.filter((c) => c.score > 0).sort((a, b) => b.score - a.score).forEach((c) => {
+    if (used + c.text.length <= budget) { chosen.push(c); used += c.text.length; }
+  });
+  chosen.sort((a, b) => a.i - b.i);
+  return { chosen, partial: true };
+}
 const refOf = (c) => "[" + c.doc + (c.label ? ", " + c.label : "") + "]";
 
 // Tous les extraits des documents cochés, notés selon la question
 function rankChunks(query) {
   const all = [];
   docs.filter((d) => d.use).forEach((d) => d.chunks.forEach((c, i) =>
-    all.push({ id: d.name + "|" + i, doc: d.name, label: c.label, text: c.text, norm: normTxt(c.text) })));
+    all.push({ id: d.name + "|" + i, doc: d.name, label: c.label, text: c.text, norm: normTxt(c.text), i: all.length })));
   const keys = motsCles(query);
   const df = {};
   keys.forEach((k) => (df[k] = all.filter((c) => c.norm.includes(k)).length));
@@ -1839,25 +2443,14 @@ function rankChunks(query) {
 function docsContext(query) {
   if (!els.useDocs.checked) return null;
   if (!docs.some((d) => d.use)) return null;
-  const budget = docsBudget();
-  const all = rankChunks(query);
-  const total = all.reduce((s, c) => s + c.text.length, 0);
-  let chosen;
-  if (total <= budget) chosen = all;                       // tout tient : on envoie tout
-  else {
-    chosen = [];
-    let used = 0;
-    all.filter((c) => c.score > 0).sort((a, b) => b.score - a.score).forEach((c) => {
-      if (used + c.text.length <= budget) { chosen.push(c); used += c.text.length; }
-    });
-    if (!chosen.length) return null;
-  }
-  const text = "Documents de référence (extraits) :\n\n" +
+  const { chosen, partial } = pickChunks(rankChunks(query));
+  if (!chosen.length) return null;
+  const text = (partial ? "Documents de référence (extraits les plus pertinents, transcrits en Markdown) :\n\n" : "Documents de référence (texte intégral, transcrit en Markdown) :\n\n") +
     chosen.map((c) => refOf(c) + "\n" + c.text).join("\n\n") +
-    "\n\nAppuie-toi sur ces extraits quand c'est utile et cite la source entre crochets, par exemple " + refOf(chosen[0]) +
+    "\n\nAppuie-toi sur ces documents quand c'est utile et cite la source entre crochets, par exemple " + refOf(chosen[0]) +
     ". Si l'information demandée n'y figure pas, dis-le clairement au lieu d'inventer.\n\n---\n\n";
   const nDocs = new Set(chosen.map((c) => c.doc)).size;
-  return { text, label: nDocs + " document" + (nDocs > 1 ? "s" : "") + " · " + chosen.length + " extrait" + (chosen.length > 1 ? "s" : "") };
+  return { text, label: nDocs + " document" + (nDocs > 1 ? "s" : "") + " · " + (partial ? chosen.length + " extrait" + (chosen.length > 1 ? "s" : "") : "en entier") };
 }
 
 /* ---------------------------------------------------------------------
@@ -1873,10 +2466,10 @@ const CHAT_KEEP_MESSAGES = 4;   // échanges gardés en entier après résumé
 
 function chatSystemPrompt() {
   const lines = [
-    "Tu es l'assistant documentaire d'un ingénieur routier et VRD, dans un panneau de Microsoft Word. Tu réponds à ses questions en t'appuyant sur les extraits de documents fournis ci-dessous (CCTP, RC, CCAP, rapports…).",
+    "Tu es un assistant documentaire, dans un panneau de Microsoft Word. Tu réponds aux questions en t'appuyant sur les documents fournis ci-dessous (CCTP, RC, CCAP, rapports…), transcrits en Markdown : chaque passage est précédé de sa source, par exemple [CCTP.pdf, p. 12].",
     "",
     "Règles :",
-    "- Réponds en français, bref et précis : va droit au but, sans introduction, sans conclusion ni formule de politesse. Texte brut, sans Markdown (pas de **, pas de #) ; utilise des tirets « - » pour les listes.",
+    "- Réponds en français, comme un rédacteur humain : phrases naturelles et simples, ponctuation sobre. Sois précis et synthétique : va à l'essentiel, sans introduction, sans conclusion ni formule de politesse. Texte brut, sans Markdown (pas de **, pas de #) ; utilise des tirets « - » pour les listes.",
     "- Une explication reste courte : quelques lignes suffisent le plus souvent.",
     "- Pour chaque information tirée des documents, cite la source entre crochets, par exemple [CCTP.pdf, p. 12].",
     "- Si l'information ne figure pas dans les extraits, dis-le clairement (« Je ne trouve pas cette information dans les documents joints. »). Tu peux ensuite donner une réponse générale en précisant qu'elle ne vient pas des documents.",
@@ -1897,16 +2490,15 @@ function chatSystemPrompt() {
 // Ajoute au « stock » d'extraits ceux utiles pour la question, sans réordonner les anciens
 function updateChatPool(query) {
   const actifs = new Set(docs.filter((d) => d.use).map((d) => d.name));
-  const before = chatPool.length;
   chatPool = chatPool.filter((c) => actifs.has(c.doc));
+  chatPartial = false;
   if (!actifs.size) return;
-  const budget = docsBudget();
   const all = rankChunks(query);
   const total = all.reduce((s, c) => s + c.text.length, 0);
-  if (total <= budget) {                                   // tout tient : stock complet et stable
-    if (chatPool.length !== all.length || chatPool.length !== before) chatPool = all;
-    return;
-  }
+  const limit = settings.wholeDocs !== false ? Math.max(wholeLimit(), docsBudget()) : docsBudget();
+  if (total <= limit) { chatPool = all; return; }          // tout tient : stock complet et stable
+  chatPartial = true;
+  const budget = docsBudget();
   const inPool = new Set(chatPool.map((c) => c.id));
   let used = chatPool.reduce((s, c) => s + c.text.length, 0);
   const best = all.filter((c) => c.score > 0 && !inPool.has(c.id)).sort((a, b) => b.score - a.score).slice(0, 4);
@@ -1916,84 +2508,101 @@ function updateChatPool(query) {
   });
 }
 
-function renderChatDocs() {
-  els.chatDocs.innerHTML = "";
-  if (!docs.length) {
-    els.chatDocs.innerHTML = '<p class="hint">Aucun document. Cliquez sur « + Ajouter » pour déposer un CCTP, un RC, un rapport…</p>';
-    return;
-  }
-  docs.forEach((d) => {
-    const row = document.createElement("label");
-    row.className = "chat-doc";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = d.use;
-    cb.addEventListener("change", () => { d.use = cb.checked; saveDocs(); });
-    const name = document.createElement("span");
-    name.className = "doc-name";
-    name.textContent = d.name;
-    const size = document.createElement("span");
-    size.className = "muted";
-    size.textContent = Math.round(d.chars / 1000) + " k car.";
-    row.append(cb, name, size);
-    els.chatDocs.appendChild(row);
-  });
-}
-
 function newChat() {
+  chatQueue = [];
   stopGeneration();
   chatHistory = [];
   chatSummary = "";
   chatPool = [];
+  chatPartial = false;
+  chatPartialNoted = false;
   els.dchat.innerHTML = "";
 }
 
-function chatBubble(cls, text) {
+// Ajoute une bulle ; « after » : la place juste après une autre bulle (ordre correct avec la file d'attente)
+function chatBubble(cls, text, after) {
   const root = document.createElement("div");
   root.className = "msg " + cls;
   const body = document.createElement("div");
   body.className = "body";
   body.textContent = text;
   root.appendChild(body);
-  els.dchat.appendChild(root);
+  if (after && after.root && after.root.parentNode === els.dchat) after.root.after(root);
+  else els.dchat.appendChild(root);
   els.dchat.scrollTop = els.dchat.scrollHeight;
   return { root, body };
 }
 
-// Résume les anciens échanges pour alléger ce que le modèle doit relire
-async function summarizeChat(call) {
-  if (chatHistory.length < CHAT_MAX_MESSAGES) return;
+// Résume les anciens échanges pour alléger ce que le modèle doit relire (renvoie la note affichée, ou null)
+async function summarizeChat(call, after) {
+  if (chatHistory.length < CHAT_MAX_MESSAGES) return null;
   const old = chatHistory.slice(0, chatHistory.length - CHAT_KEEP_MESSAGES);
   const transcript = old.map((m) => (m.role === "user" ? "Question : " : "Réponse : ") + m.content).join("\n\n");
   let sum = "";
-  const note = chatBubble("note", "Résumé des anciens échanges en cours…");
+  const note = chatBubble("note", "Résumé des anciens échanges en cours…", after);
   await call([{ role: "user", content: "Résume en 8 lignes maximum les points importants de cette discussion : questions posées, réponses obtenues, chiffres et références cités (avec leurs sources entre crochets).\n\n" + (chatSummary ? "Résumé précédent :\n" + chatSummary + "\n\n" : "") + transcript }],
     (t) => (sum += t), controller.signal, 0.2, "Tu résumes des discussions de façon factuelle et concise, en français, sans Markdown.");
   chatSummary = cleanText(withoutThinking(sum));
   chatHistory = chatHistory.slice(-CHAT_KEEP_MESSAGES);
   note.body.textContent = "Les anciens échanges ont été résumés pour que les réponses restent rapides.";
+  return note;
 }
 
-async function chatSend() {
-  if (controller) return;
+/* File d'attente : on peut écrire et envoyer d'autres questions pendant que l'IA répond.
+   Elles apparaissent en transparence, avec une croix pour les retirer, et partent
+   automatiquement à la suite, dans l'ordre. */
+function chatSend() {
   const q = els.dprompt.value.trim();
   if (!q) return;
   if (settings.provider === "claude" && !settings.apiKey) { openSettings(); toast("Ajoutez d'abord votre clé API Claude."); return; }
   els.dprompt.value = ""; autoGrow(els.dprompt);
-  chatBubble("user", q);
+  const bubble = chatBubble("user", q);
+  bubble.root.classList.add("pending");
+  const item = { q, bubble };
+  const tag = document.createElement("span");
+  tag.className = "pending-tag";
+  tag.textContent = "en attente";
+  const x = document.createElement("button");
+  x.className = "pending-x";
+  x.textContent = "×";
+  x.title = "Retirer cette question de la file d'attente";
+  x.addEventListener("click", () => { chatQueue = chatQueue.filter((i) => i !== item); bubble.root.remove(); });
+  bubble.root.append(tag, x);
+  chatQueue.push(item);
+  chatPump();
+}
+
+function chatPump() {
+  if (controller || chatRunning || !chatQueue.length) return;
+  const item = chatQueue.shift();
+  item.bubble.root.classList.remove("pending");
+  item.bubble.root.querySelectorAll(".pending-tag, .pending-x").forEach((e) => e.remove());
+  chatRun(item);
+}
+
+async function chatRun(item) {
+  chatRunning = true;
+  const q = item.q;
+  let anchor = item.bubble;
 
   // Recherche qui suit le fil : la question + les deux précédentes
   const previous = chatHistory.filter((m) => m.role === "user").slice(-2).map((m) => m.content);
   updateChatPool([q].concat(previous).join(" "));
+  if (chatPartial && !chatPartialNoted) {
+    chatPartialNoted = true;
+    anchor = chatBubble("note", "Documents trop longs pour être envoyés en entier : seuls les extraits les plus pertinents sont utilisés (taille maximale réglable dans Paramètres).", anchor);
+  } else if (!chatPartial) {
+    chatPartialNoted = false;
+  }
 
   const call = settings.provider === "claude" ? callClaude : callLMStudio;
   setBusy(true);
   controller = new AbortController();
   let bubble = null, raw = "";
   try {
-    await summarizeChat(call);
+    anchor = (await summarizeChat(call, anchor)) || anchor;
     chatHistory.push({ role: "user", content: q });
-    bubble = chatBubble("assistant", "");
+    bubble = chatBubble("assistant", "", anchor);
     bubble.body.classList.add("streaming");
     await call(chatHistory, (t) => {
       raw += t;
@@ -2007,7 +2616,8 @@ async function chatSend() {
     if (chatPool.length) {
       const src = document.createElement("div");
       src.className = "wc";
-      src.textContent = "Sources : " + new Set(chatPool.map((c) => c.doc)).size + " document(s) · " + chatPool.length + " extrait(s) consultés";
+      const nDocs = new Set(chatPool.map((c) => c.doc)).size;
+      src.textContent = "Sources : " + nDocs + " document(s) · " + (chatPartial ? chatPool.length + " extrait(s) consultés" : "texte intégral");
       bubble.root.appendChild(src);
     }
     addTools(bubble, answer, "chat");
@@ -2020,10 +2630,11 @@ async function chatSend() {
     } else {
       if (bubble) bubble.root.remove();
       if (chatHistory.length && chatHistory[chatHistory.length - 1].role === "user") chatHistory.pop();
-      chatBubble("error", e.message);
+      chatBubble("error", e.message, anchor);
     }
   } finally {
     if (bubble) bubble.body.classList.remove("streaming");
+    chatRunning = false;
     setBusy(false);
     els.dchat.scrollTop = els.dchat.scrollHeight;
   }
@@ -2049,12 +2660,12 @@ function buildExportPrompt() {
   const resume = optionsResume();
   options = saved;
   const out = [
-    "# Assistant de rédaction — ingénierie routière et VRD",
+    "# Assistant de rédaction technique",
     "",
     "Tu vas m'aider à rédiger. Applique les consignes ci-dessous à chaque texte que je t'enverrai.",
     "",
     "## Rôle et règles",
-    systemPrompt().replace("intégré dans Microsoft Word, sous forme de panneau latéral", "spécialisé en ingénierie"),
+    systemPrompt().replace("intégré dans Microsoft Word, sous forme de panneau latéral", "qui m'aide à rédiger"),
   ];
   if (action) out.push("", "## Tâche à réaliser : " + action.label, action.consigne);
   if (reglages) out.push("", "## Réglages du texte" + (resume ? " (" + resume + ")" : ""), reglages);
