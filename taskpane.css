@@ -662,3 +662,11 @@ body.zoomed { zoom: var(--zoom); height: calc(100vh / var(--zoom)); }
 .pending-tag { display: block; font-size: 10px; margin-top: 2px; color: var(--muted); }
 .pending-x { position: absolute; top: 3px; right: 5px; border: 0; background: none; color: var(--text); font-size: 14px; line-height: 1; padding: 0 3px; }
 .pending-x:hover { color: var(--danger); }
+
+/* Discussion Documents : style messagerie (vos messages à droite, réponses de l'IA à gauche) */
+#dchat { gap: 8px; }
+#dchat .msg { max-width: 86%; padding: 7px 11px; }
+#dchat .msg.user { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: var(--accent); color: #fff; }
+#dchat .msg.assistant { align-self: flex-start; border-radius: 16px 16px 16px 4px; background: #f1f3f6; border: 0; color: var(--text); }
+#dchat .msg.error { align-self: flex-start; border-radius: 16px 16px 16px 4px; }
+#dchat .msg.user.pending { opacity: .5; }

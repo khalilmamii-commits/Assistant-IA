@@ -451,14 +451,14 @@ function resetAll() {
 
 /* Police et taille de tout le panneau : s'appliquent tout de suite et sont gardées */
 function loadAffichage() {
-  try { return Object.assign({ font: "", size: "0.8" }, JSON.parse(localStorage.getItem(AFFICHAGE_KEY) || "{}")); }
-  catch (_) { return { font: "", size: "0.8" }; }
+  try { return Object.assign({ font: "", size: "0.66" }, JSON.parse(localStorage.getItem(AFFICHAGE_KEY) || "{}")); }
+  catch (_) { return { font: "", size: "0.66" }; }
 }
 function applyAffichage() {
   const a = loadAffichage();
   if (a.easy === false && a.font === "OpenDyslexic") a.font = "";   // ancien réglage inactif
   els.font.value = a.font; els.size.value = a.size;
-  if (els.size.value !== String(a.size)) els.size.value = "0.8";
+  if (els.size.value !== String(a.size)) els.size.value = "0.66";
   document.body.classList.toggle("custom-font", !!a.font);
   document.body.classList.toggle("dys", a.font === "OpenDyslexic" || a.font === "Lexend" || a.font === "Atkinson Hyperlegible");
   document.documentElement.style.setProperty("--easy-font", a.font ? '"' + a.font + '"' : "inherit");
@@ -475,9 +475,13 @@ function saveAffichage() {
 const SPLIT_KEY = "assistant-ia-word.separation";
 function initSplitter() {
   const sp = els.splitter, top = els.topZone, main = els.main;
-  const MIN_TOP = 44, MIN_TEXTS = 110;
+  const MIN_TOP = 44;
+  // Texte ciblé (118) + barre (10) + résultat (70) + marges : les deux blocs restent entièrement visibles, avec une petite marge avant Consigne
+  const MIN_TEXTS = 118 + 10 + 70 + 6 + 10;
   const limits = () => {
-    const avail = main.clientHeight - sp.offsetHeight - (els.banner.hidden ? 0 : els.banner.offsetHeight) - 12;
+    // Hauteur réellement visible entre le haut du panneau et la zone Consigne (indépendante de la hauteur du contenu)
+    const visible = window.innerHeight - main.getBoundingClientRect().top - els.composerRedac.offsetHeight;
+    const avail = Math.min(main.clientHeight, visible) - sp.offsetHeight - (els.banner.hidden ? 0 : els.banner.offsetHeight) - 12;
     return { min: MIN_TOP, max: Math.max(MIN_TOP, avail - MIN_TEXTS), avail };
   };
   const setH = (h) => {
@@ -485,6 +489,15 @@ function initSplitter() {
     h = Math.min(l.max, Math.max(l.min, h));
     top.style.height = h + "px";
     top.style.maxHeight = "none";
+    // Contrôle sur la hauteur réellement obtenue : les textes ne doivent jamais passer sous Consigne
+    const zone = document.querySelector(".texts-zone");
+    for (let i = 0; i < 4 && zone; i++) {
+      relayout2();
+      const manque = MIN_TEXTS - zone.clientHeight;
+      if (manque <= 0 || h <= l.min) break;
+      h = Math.max(l.min, h - manque);
+      top.style.height = h + "px";
+    }
     relayout2();
     return h;
   };
@@ -2465,14 +2478,19 @@ const CHAT_MAX_MESSAGES = 10;   // au-delà, les anciens échanges sont résumé
 const CHAT_KEEP_MESSAGES = 4;   // échanges gardés en entier après résumé
 
 function chatSystemPrompt() {
+  const avecDocs = chatPool.length > 0 || docs.some((d) => d.use);
   const lines = [
-    "Tu es un assistant documentaire, dans un panneau de Microsoft Word. Tu réponds aux questions en t'appuyant sur les documents fournis ci-dessous (CCTP, RC, CCAP, rapports…), transcrits en Markdown : chaque passage est précédé de sa source, par exemple [CCTP.pdf, p. 12].",
+    avecDocs
+      ? "Tu es un assistant documentaire, dans un panneau de Microsoft Word. Tu réponds aux questions en t'appuyant sur les documents fournis ci-dessous (CCTP, RC, CCAP, rapports…), transcrits en Markdown : chaque passage est précédé de sa source, par exemple [CCTP.pdf, p. 12]."
+      : "Tu es un assistant de discussion, dans un panneau de Microsoft Word. Aucun document n'est joint : réponds normalement à la question, comme dans une conversation ordinaire, avec tes connaissances générales.",
     "",
     "Règles :",
     "- Réponds en français, comme un rédacteur humain : phrases naturelles et simples, ponctuation sobre. Sois précis et synthétique : va à l'essentiel, sans introduction, sans conclusion ni formule de politesse. Texte brut, sans Markdown (pas de **, pas de #) ; utilise des tirets « - » pour les listes.",
     "- Une explication reste courte : quelques lignes suffisent le plus souvent.",
-    "- Pour chaque information tirée des documents, cite la source entre crochets, par exemple [CCTP.pdf, p. 12].",
-    "- Si l'information ne figure pas dans les extraits, dis-le clairement (« Je ne trouve pas cette information dans les documents joints. »). Tu peux ensuite donner une réponse générale en précisant qu'elle ne vient pas des documents.",
+    ...(avecDocs ? [
+      "- Pour chaque information tirée des documents, cite la source entre crochets, par exemple [CCTP.pdf, p. 12].",
+      "- Si l'information ne figure pas dans les extraits, dis-le clairement (« Je ne trouve pas cette information dans les documents joints. »). Tu peux ensuite donner une réponse générale en précisant qu'elle ne vient pas des documents.",
+    ] : []),
     "- N'invente jamais de chiffres, de dates, de montants, de normes ni de références.",
     "- Tu n'es pas en mode rédaction : ne réécris pas le texte de l'utilisateur, sauf s'il te le demande.",
   ];
@@ -2481,7 +2499,7 @@ function chatSystemPrompt() {
     lines.push("", "Extraits des documents :", "");
     chatPool.forEach((c) => lines.push(refOf(c), c.text, ""));
   } else if (!docs.some((d) => d.use)) {
-    lines.push("", "Aucun document n'est joint pour l'instant : indique-le si la question porte sur un document.");
+    lines.push("", "Aucun document n'est joint. Ne mentionne l'absence de document que si la question porte clairement sur un document.");
   }
   if (chatSummary) lines.push("", "Résumé de la discussion précédente :", chatSummary);
   return lines.join("\n");
