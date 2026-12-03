@@ -145,9 +145,6 @@ const DEFAULTS = {
   protectedTerms: "",                   // termes à ne jamais modifier, un par ligne
   apiKey: "",                           // clé API Anthropic (moteur Claude)
   model: "claude-sonnet-5-5",           // modèle Claude
-  context: "",                          // contexte libre, donné à l'IA à chaque demande
-  wholeDocs: true,                      // envoyer le document entier quand il tient
-  wholeMax: "",                         // limite en caractères (vide = automatique selon le moteur)
   saved: false,
 };
 const MAX_TOKENS_CLAUDE = 8192;   // longueur maximale d'une réponse Claude
@@ -185,6 +182,45 @@ const ICONE_STOP = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height
 const PLACEHOLDER_URL = "https://VOTRE-PSEUDO.github.io/assistant-ia-word";
 
 /* ---------------------------------------------------------------------
+   CATALOGUE MODIFIABLE (Paramètres › Actions et Réglages rédaction)
+   Les listes d'origine ci-dessus sont les valeurs par défaut. Les
+   modifications de l'utilisateur sont gardées à part et appliquées
+   par-dessus : on peut toujours rétablir l'original.
+--------------------------------------------------------------------- */
+const CAT_KEY = "assistant-ia-word.catalogue";
+const DEF_CAT = {
+  actions: ACTIONS.map((a) => ({ label: a.label, consigne: a.consigne, mode: a.mode, tons: a.tons !== false, base: a.label })),
+  tons: TONS.map((t) => ({ label: t.label, consigne: t.consigne, groupe: t.groupe, base: t.label })),
+  domaines: DOMAINES.map((t) => ({ label: t.label, consigne: t.consigne, base: t.label })),
+  formes: FORMES.map((t) => ({ label: t.label, consigne: t.consigne, base: t.label })),
+  destinataires: DESTINATAIRES.map((t) => ({ label: t.label, consigne: t.consigne, base: t.label })),
+  styles: STYLES.map((t) => ({ label: t.label, consigne: t.consigne, mode: t.mode, base: t.label })),
+};
+const CAT_LISTS = [   // catégories de réglages d'origine, dans l'ordre d'affichage
+  { key: "tons", titre: "Ton" }, { key: "formes", titre: "Forme" }, { key: "destinataires", titre: "Destinataire" },
+  { key: "styles", titre: "Style" }, { key: "domaines", titre: "Domaine" },
+];
+const cloneJson = (x) => JSON.parse(JSON.stringify(x));
+function loadCatalog() {
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem(CAT_KEY) || "{}") || {}; } catch (_) {}
+  const cat = { general: typeof st.general === "string" ? st.general : "", cats: Array.isArray(st.cats) ? st.cats : [] };
+  Object.keys(DEF_CAT).forEach((k) => { cat[k] = Array.isArray(st[k]) ? st[k] : cloneJson(DEF_CAT[k]); });
+  return cat;
+}
+let catalog = loadCatalog();
+let redacCat = "tons";        // catégorie affichée dans « Réglages rédaction »
+let setTabName = "general";
+function applyCatalog() {
+  const fill = (arr, list) => { arr.length = 0; list.forEach((x) => arr.push(Object.assign({}, x))); };
+  fill(ACTIONS, catalog.actions.map((a) => Object.assign({}, a, { tons: a.tons !== false })));
+  fill(TONS, catalog.tons); fill(DOMAINES, catalog.domaines); fill(FORMES, catalog.formes);
+  fill(DESTINATAIRES, catalog.destinataires); fill(STYLES, catalog.styles.map((x) => Object.assign({ mode: "texte" }, x)));
+}
+function storeCatalog() { try { localStorage.setItem(CAT_KEY, JSON.stringify(catalog)); } catch (_) {} }
+applyCatalog();
+
+/* ---------------------------------------------------------------------
    3. ÉTAT
 --------------------------------------------------------------------- */
 let IN_WORD = false;
@@ -218,6 +254,9 @@ let chatSummary = "";
 let chatPool = [];               // extraits déjà envoyés, gardés dans le même ordre
 let chatPartial = false;         // true : les documents ne tiennent pas en entier, seuls des extraits sont envoyés
 let chatPartialNoted = false;
+let chatImages = [];             // images jointes à la prochaine question du Chat (adresses data:)
+let chatLong = false;            // documents plus longs que ce qu'un modèle courant accepte : avertissement
+let chatLongNoted = false;
 let chatQueue = [];              // questions en attente (file d'attente), envoyées à la suite
 let chatRunning = false;
 
@@ -244,10 +283,10 @@ const els = {
   composerRedac: $("composer-redac"), composerChat: $("composer-chat"),
   docsCard: document.querySelector(".docs-card"), docsAi: $("docs-ai"), importStop: $("btn-import-stop"),
   docReader: $("doc-reader"), readerTitle: $("reader-title"), readerInfo: $("reader-info"), readerBody: $("reader-body"),
-  dstop: $("btn-dstop"), wholeDocs: $("set-whole-docs"), wholeMax: $("set-whole-max"),
+  dstop: $("btn-dstop"),
   provider: $("set-provider"), cfgLms: $("cfg-lmstudio"), cfgClaude: $("cfg-claude"),
   lmsUrl: $("set-lms-url"), lmsModel: $("set-lms-model"), testResult: $("test-result"),
-  key: $("set-key"), model: $("set-model"), context: $("set-context"),
+  key: $("set-key"), model: $("set-model"),
 };
 
 /* ---------------------------------------------------------------------
@@ -258,15 +297,8 @@ function start(inWord) {
   started = true;
   IN_WORD = inWord;
 
-  ACTIONS.forEach((a) => {
-    const b = document.createElement("button");
-    b.className = "action";
-    b.textContent = a.label;
-    b.title = a.consigne;
-    b.addEventListener("click", () => selectAction(selectedAction === a ? null : a));
-    a.button = b;
-    els.actions.appendChild(b);
-  });
+  buildActionButtons();
+  initCatalogUI();
   renderOptions();
   applyAffichage();
   $("btn-options-clear").addEventListener("click", () => {
@@ -297,7 +329,13 @@ function start(inWord) {
   const drop = els.chatMain; // toute la page Documents accepte les fichiers glissés
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); addDocuments([...e.dataTransfer.files]); });
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); 
+    const fichiers = [...e.dataTransfer.files];
+    const imgs = fichiers.filter((f) => /^image\//.test(f.type));
+    imgs.forEach(addChatImage);
+    const autres = fichiers.filter((f) => !/^image\//.test(f.type));
+    if (autres.length) addDocuments(autres);
+  });
   $("btn-fav-add").addEventListener("click", () => { els.favForm.hidden = false; els.favName.value = ""; els.favName.focus(); });
   $("btn-fav-cancel").addEventListener("click", () => (els.favForm.hidden = true));
   $("btn-fav-ok").addEventListener("click", saveFavorite);
@@ -341,6 +379,12 @@ function start(inWord) {
   $("btn-export-close").addEventListener("click", openSettings);
   $("btn-chat-new").addEventListener("click", newChat);
   els.dsend.addEventListener("click", chatSend);
+  $("btn-dattach").addEventListener("click", () => $("dimg-input").click());
+  $("dimg-input").addEventListener("change", (e) => { [...e.target.files].forEach(addChatImage); e.target.value = ""; });
+  els.dprompt.addEventListener("paste", (e) => {
+    const imgs = [...(e.clipboardData ? e.clipboardData.items : [])].filter((i) => i.kind === "file" && /^image\//.test(i.type)).map((i) => i.getAsFile()).filter(Boolean);
+    if (imgs.length) { e.preventDefault(); imgs.forEach(addChatImage); }
+  });
   els.dstop.addEventListener("click", stopGeneration);
   els.dprompt.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatSend(); }
@@ -353,7 +397,7 @@ function start(inWord) {
   try { els.keepFormat.checked = localStorage.getItem(KEEPFMT_KEY) !== "0"; } catch (_) {}
   els.keepFormat.addEventListener("change", () => { try { localStorage.setItem(KEEPFMT_KEY, els.keepFormat.checked ? "1" : "0"); } catch (_) {} });
   // Paramètres : enregistrement automatique à chaque modification
-  [els.provider, els.lmsUrl, els.lmsModel, els.key, els.model, els.context, els.rules, els.protectedTerms, els.wholeDocs, els.wholeMax].forEach((el) => {
+  [els.provider, els.lmsUrl, els.lmsModel, els.key, els.model, els.rules, els.protectedTerms].forEach((el) => {
     el.addEventListener("input", debounce(autoSaveSettings, 400));
     el.addEventListener("change", autoSaveSettings);
   });
@@ -473,15 +517,16 @@ function saveAffichage() {
 
 /* Barre à glisser entre les choix et les textes (butées : chaque bloc reste visible) */
 const SPLIT_KEY = "assistant-ia-word.separation";
+const MIN_SRC_H = 96, MIN_RES_H = 26, OPEN_RES_H = 130;   // hauteurs minimales : texte ciblé, bande du résultat, résultat rouvert
+let ensureTexts = () => {};
 function initSplitter() {
   const sp = els.splitter, top = els.topZone, main = els.main;
   const MIN_TOP = 44;
-  // Texte ciblé (118) + barre (10) + résultat (70) + marges : les deux blocs restent entièrement visibles, avec une petite marge avant Consigne
-  const MIN_TEXTS = 118 + 10 + 70 + 6 + 10;
+  // Texte ciblé (minimum) + barre + résultat réduit à une bande fine + petite marge avant Consigne
+  const MIN_TEXTS = MIN_SRC_H + 10 + MIN_RES_H + 6 + 6;
+  const NEED_OPEN = MIN_SRC_H + 10 + OPEN_RES_H + 12;   // place à rendre au résultat quand une réponse arrive
   const limits = () => {
-    // Hauteur réellement visible entre le haut du panneau et la zone Consigne (indépendante de la hauteur du contenu)
-    const visible = window.innerHeight - main.getBoundingClientRect().top - els.composerRedac.offsetHeight;
-    const avail = Math.min(main.clientHeight, visible) - sp.offsetHeight - (els.banner.hidden ? 0 : els.banner.offsetHeight) - 12;
+    const avail = main.clientHeight - sp.offsetHeight - (els.banner.hidden ? 0 : els.banner.offsetHeight) - 12;
     return { min: MIN_TOP, max: Math.max(MIN_TOP, avail - MIN_TEXTS), avail };
   };
   const setH = (h) => {
@@ -500,6 +545,10 @@ function initSplitter() {
     }
     relayout2();
     return h;
+  };
+  ensureTexts = () => {
+    const zone = document.querySelector(".texts-zone");
+    if (zone && zone.clientHeight > 0 && zone.clientHeight < NEED_OPEN) setH(top.offsetHeight - (NEED_OPEN - zone.clientHeight));
   };
   let ratio = null;
   try { ratio = parseFloat(localStorage.getItem(SPLIT_KEY)); } catch (_) {}
@@ -529,11 +578,12 @@ function initSplitter() {
 /* Barre à glisser entre le texte ciblé et le résultat : chacun garde ses limites */
 const SPLIT2_KEY = "assistant-ia-word.separation2";
 let relayout2 = () => {};
+let ensureResult = () => {};
 function initSplitter2() {
   const sp = $("splitter2"), zone = document.querySelector(".texts-zone");
   if (!sp || !zone) return;
   const src = zone.querySelector(".source");
-  const MIN_SRC = 118, MIN_RES = 70;
+  const MIN_SRC = MIN_SRC_H, MIN_RES = MIN_RES_H;
   let ratio = null;
   try { ratio = parseFloat(localStorage.getItem(SPLIT2_KEY)); } catch (_) {}
   if (!(ratio > 0)) ratio = null;
@@ -549,6 +599,16 @@ function initSplitter2() {
     return h;
   };
   relayout2 = () => { if (ratio && zone.clientHeight > 0) setH(ratio * limits().total); };
+  // Une réponse arrive : si le résultat est réduit à une bande, on lui rend de la place
+  ensureResult = () => {
+    ensureTexts();
+    const l = limits();
+    if (l.total - src.offsetHeight < OPEN_RES_H && src.classList.contains("sized")) {
+      const h = setH(Math.max(l.min, l.total - OPEN_RES_H));
+      ratio = h / l.total;
+      try { localStorage.setItem(SPLIT2_KEY, ratio); } catch (_) {}
+    }
+  };
   requestAnimationFrame(relayout2);
   window.addEventListener("resize", relayout2);
   let startY = 0, startH = 0, dragging = false;
@@ -853,7 +913,7 @@ async function runAction(action, extra) {
   if (extra) consigne += "\n\nConsigne complémentaire de l'utilisateur : " + extra;
   const nbMots = countWords(source);
   let ignorerLongueur = false;
-  if (action.label === "Résumer") {
+  if ((action.base || action.label) === "Résumer") {
     const f = options.longueur && options.longueur <= 1 ? options.longueur : 1;
     consigne += " Le résumé doit faire au maximum " + cibleMots(nbMots, f / 3) + " mots (le texte en compte " + nbMots + ") : garde uniquement l'essentiel.";
     ignorerLongueur = true;
@@ -927,6 +987,7 @@ async function ask(content, displayLabel, attachedChars, mode, source, historyLa
 
   // (plus de bulle de rappel des choix au-dessus du résultat)
   history.push({ role: "user", content });
+  ensureResult();
   const versions = 1;
   const call = settings.provider === "claude" ? callClaude : callLMStudio;
   let firstAnswer = null;
@@ -1118,31 +1179,32 @@ function protectedList() {
 /* ---------------------------------------------------------------------
    8. CONSIGNES GÉNÉRALES DONNÉES À L'IA
 --------------------------------------------------------------------- */
+const GENERAL_DEFAULT = [
+  "Tu es un assistant de rédaction technique intégré dans Microsoft Word, sous forme de panneau latéral. Le domaine d'activité choisi dans les réglages précise le vocabulaire à employer.",
+  "",
+  "Écriture :",
+  "- Tu écris comme un rédacteur humain : phrases naturelles, simples et variées, ponctuation sobre, sans tirets d'incise ni points-virgules à répétition, sans formules toutes faites ni tournures de robot.",
+  "- Sois précis et synthétique : va à l'essentiel, chaque phrase doit apporter une information utile, sans remplissage, sans répétition et sans formule de politesse.",
+  "",
+  "Règles de réponse :",
+  "- Quand on te demande de transformer un texte (reformuler, corriger, développer, résumer, traduire, changer de style), réponds UNIQUEMENT avec le texte final, prêt à être collé dans le document : pas d'introduction, pas de conclusion, pas de guillemets, pas de commentaire.",
+  "- Écris en texte brut, sans Markdown : pas de **, pas de #, pas de tableau. Pour une liste, utilise des tirets « - ».",
+  "- Garde la langue du texte d'origine, sauf demande de traduction.",
+  "- Conserve la structure (paragraphes, listes) sauf si la consigne demande de la changer.",
+  "- Une explication est brève : au plus aussi longue que le texte expliqué, idéalement plus courte.",
+  "",
+  "Fiabilité technique :",
+  "- N'invente jamais de chiffres, de dimensions, de normes, de références réglementaires, de noms de lieux ni de faits absents du texte.",
+  "- Si une précision manque pour rédiger correctement, écris [à compléter] à l'endroit concerné.",
+  "- Conserve exactement les valeurs, unités, références, sigles et termes techniques du texte d'origine (ex. « 6,50 m », « 12 % », « art. 3.2 »).",
+].join("\n");
+
 function systemPrompt() {
-  const lines = [
-    "Tu es un assistant de rédaction technique intégré dans Microsoft Word, sous forme de panneau latéral. Le domaine d'activité choisi dans les réglages précise le vocabulaire à employer.",
-    "",
-    "Écriture :",
-    "- Tu écris comme un rédacteur humain : phrases naturelles, simples et variées, ponctuation sobre, sans tirets d'incise ni points-virgules à répétition, sans formules toutes faites ni tournures de robot.",
-    "- Sois précis et synthétique : va à l'essentiel, chaque phrase doit apporter une information utile, sans remplissage, sans répétition et sans formule de politesse.",
-    "",
-    "Règles de réponse :",
-    "- Quand on te demande de transformer un texte (reformuler, corriger, développer, résumer, traduire, changer de style), réponds UNIQUEMENT avec le texte final, prêt à être collé dans le document : pas d'introduction, pas de conclusion, pas de guillemets, pas de commentaire.",
-    "- Écris en texte brut, sans Markdown : pas de **, pas de #, pas de tableau. Pour une liste, utilise des tirets « - ».",
-    "- Garde la langue du texte d'origine, sauf demande de traduction.",
-    "- Conserve la structure (paragraphes, listes) sauf si la consigne demande de la changer.",
-    "- Une explication est brève : au plus aussi longue que le texte expliqué, idéalement plus courte.",
-    "",
-    "Fiabilité technique :",
-    "- N'invente jamais de chiffres, de dimensions, de normes, de références réglementaires, de noms de lieux ni de faits absents du texte.",
-    "- Si une précision manque pour rédiger correctement, écris [à compléter] à l'endroit concerné.",
-    "- Conserve exactement les valeurs, unités, références, sigles et termes techniques du texte d'origine (ex. « 6,50 m », « 12 % », « art. 3.2 »).",
-  ];
+  const lines = [(catalog.general && catalog.general.trim()) || GENERAL_DEFAULT];
   const rules = (settings.rules || "").split("\n").map((r) => r.trim()).filter(Boolean);
   if (rules.length) lines.push("", "Règles personnelles de l'utilisateur (à respecter toujours) :", ...rules.map((r) => "- " + r));
   const prot = protectedList();
   if (prot.length) lines.push("", "Termes à recopier exactement, sans jamais les modifier, traduire ni reformuler : " + prot.join(" ; "));
-  if (settings.context) lines.push("", "Contexte de l'utilisateur : " + settings.context);
   return lines.join("\n");
 }
 
@@ -1170,6 +1232,10 @@ function optionsConsigne(styleDejaDansAction, nbMots, ignorerLongueur) {
     if (o) parts.push(titre + " : " + o.consigne + ".");
   };
   one(FORMES, options.forme, "Forme");
+  catalog.cats.forEach((c) => {
+    const v = ((options.perso || {})[c.id] || []).map((l) => c.items.find((i) => i.label === l)).filter(Boolean);
+    if (v.length) parts.push(c.titre + " : " + v.map((i) => i.label + " (" + i.consigne + ")").join(" ; ") + ".");
+  });
   if (options.longueur && !ignorerLongueur) {
     const f = options.longueur;
     const quoi = f === 1 ? "la même longueur que le texte d'origine (à 10 % près)"
@@ -1184,7 +1250,8 @@ function optionsConsigne(styleDejaDansAction, nbMots, ignorerLongueur) {
 }
 
 function optionsResume() {
-  return options.tons.concat(options.domaines, [options.style, options.forme, options.longueur ? "Longueur " + LONGUEURS_TXT[options.longueur] : "", options.destinataire, options.valeur ? "Mise en valeur" : ""].filter(Boolean)).join(", ");
+  const perso = [].concat(...Object.values(options.perso || {}));
+  return options.tons.concat(options.domaines, perso, [options.style, options.forme, options.longueur ? "Longueur " + LONGUEURS_TXT[options.longueur] : "", options.destinataire, options.valeur ? "Mise en valeur" : ""].filter(Boolean)).join(", ");
 }
 
 /* ---------------------------------------------------------------------
@@ -1518,11 +1585,8 @@ function openSettings() {
   els.lmsModel.value = settings.lmsModel;
   els.key.value = settings.apiKey;
   els.model.value = settings.model;
-  els.context.value = settings.context;
   els.rules.value = settings.rules || "";
   els.protectedTerms.value = settings.protectedTerms || "";
-  els.wholeDocs.checked = settings.wholeDocs !== false;
-  els.wholeMax.value = settings.wholeMax || "";
   els.testResult.hidden = true;
   showProviderFields();
   showPanel(els.settings);
@@ -1541,11 +1605,8 @@ function saveSettings(silencieux) {
     lmsModel: els.lmsModel.value,
     apiKey: els.key.value.trim(),
     model: els.model.value.trim() || DEFAULTS.model,
-    context: els.context.value.trim(),
     rules: els.rules.value.trim(),
     protectedTerms: els.protectedTerms.value.trim(),
-    wholeDocs: els.wholeDocs.checked,
-    wholeMax: els.wholeMax.value.trim(),
     saved: true,
   };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
@@ -1589,7 +1650,7 @@ function loadOptions() {
 
 // Retire les tons contraires (garde le premier coché)
 function optionsVides() {
-  return { tons: [], domaines: [], style: "", forme: "", longueur: "", destinataire: "", valeur: false };
+  return { tons: [], domaines: [], style: "", forme: "", longueur: "", destinataire: "", valeur: false, perso: {} };
 }
 
 function sanitizeOptions(o) {
@@ -1607,7 +1668,13 @@ function sanitizeOptions(o) {
   const anciens = { "Plus court": 0.5, "Identique": 1, "Plus long": 1.5 };
   let longueur = anciens[o.longueur] !== undefined ? anciens[o.longueur] : Number(o.longueur);
   if (!LONGUEURS_X.includes(longueur)) longueur = "";
-  return { tons: kept, domaines, style, forme: o.forme || "", longueur, destinataire: dest, valeur: !!o.valeur };
+  const forme = FORMES.some((f) => f.label === o.forme) ? o.forme : "";
+  const perso = {};
+  catalog.cats.forEach((c) => {
+    const v = ((o.perso || {})[c.id] || []).filter((l) => c.items.some((i) => i.label === l));
+    if (v.length) perso[c.id] = c.multi ? v : v.slice(0, 1);
+  });
+  return { tons: kept, domaines, style, forme, longueur, destinataire: dest, valeur: !!o.valeur, perso };
 }
 function saveOptions() {
   try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)); } catch (_) {}
@@ -1664,6 +1731,28 @@ function renderOptions() {
   els.lenRange.disabled = !!controller;
   els.lenValue.textContent = options.longueur ? LONGUEURS_TXT[options.longueur] : "libre";
   els.lenClear.hidden = !options.longueur;
+  // Catégories personnelles
+  const bp = $("opt-perso");
+  bp.innerHTML = "";
+  catalog.cats.forEach((c) => {
+    const grp = document.createElement("div");
+    grp.className = "grp";
+    const t = document.createElement("div"); t.className = "grp-title"; t.textContent = c.titre;
+    const box = document.createElement("div"); box.className = "chips";
+    c.items.forEach((it) => {
+      const cur = (options.perso || {})[c.id] || [];
+      const on = cur.includes(it.label);
+      box.appendChild(chip(it.label, on, it.consigne, () => {
+        options.perso = options.perso || {};
+        const now = options.perso[c.id] || [];
+        options.perso[c.id] = on ? now.filter((x) => x !== it.label) : (c.multi ? now.concat(it.label) : [it.label]);
+        if (!options.perso[c.id].length) delete options.perso[c.id];
+        saveOptions(); renderOptions();
+      }, !!controller));
+    });
+    if (!c.items.length) { const m = document.createElement("span"); m.className = "muted"; m.textContent = "aucun réglage (Paramètres › Réglages rédaction)"; box.appendChild(m); }
+    grp.append(t, box); bp.appendChild(grp);
+  });
   els.valeur.innerHTML = "";
   els.valeur.appendChild(chip("Mots-clés en gras", options.valeur, "Met en gras quelques mots-clés et chiffres importants", () => {
     options.valeur = !options.valeur;
@@ -1833,13 +1922,250 @@ function renderFavorites() {
 }
 
 /* ---------------------------------------------------------------------
+   PARAMÈTRES › ACTIONS et RÉGLAGES RÉDACTION : création, modification,
+   ordre, suppression, rétablissement de l'original
+--------------------------------------------------------------------- */
+
+// Confirmation en deux clics (les fenêtres confirm() ne sont pas fiables dans Word)
+function twoStep(btn, fn) {
+  if (btn.dataset.armed) { delete btn.dataset.armed; fn(); return; }
+  const txt = btn.textContent;
+  btn.dataset.armed = "1"; btn.textContent = "Confirmer ?";
+  setTimeout(() => { if (btn.isConnected) { btn.textContent = txt; delete btn.dataset.armed; } }, 3000);
+}
+function newId() { return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function catList(key) {
+  if (key === "actions") return catalog.actions;
+  if (key.startsWith("cat:")) { const c = catalog.cats.find((x) => x.id === key.slice(4)); return c ? c.items : []; }
+  return catalog[key] || [];
+}
+function catTitle(key) {
+  if (key.startsWith("cat:")) { const c = catalog.cats.find((x) => x.id === key.slice(4)); return c ? c.titre : ""; }
+  const k = CAT_LISTS.find((x) => x.key === key); return k ? k.titre : "";
+}
+function defItem(key, base) { return base && DEF_CAT[key] ? DEF_CAT[key].find((x) => x.base === base) : null; }
+
+// Appliqué après chaque modification du catalogue
+function catChanged() {
+  storeCatalog();
+  applyCatalog();
+  buildActionButtons();
+  options = sanitizeOptions(options);
+  saveOptions();
+  renderOptions();
+  renderCatalogUI();
+}
+
+function buildActionButtons() {
+  const keep = selectedAction ? selectedAction.label : null;
+  els.actions.innerHTML = "";
+  ACTIONS.forEach((a) => {
+    const b = document.createElement("button");
+    b.className = "action";
+    b.textContent = a.label;
+    b.title = a.consigne;
+    b.addEventListener("click", () => selectAction(selectedAction === a ? null : a));
+    a.button = b;
+    els.actions.appendChild(b);
+  });
+  selectedAction = keep ? ACTIONS.find((a) => a.label === keep) || null : null;
+  if (started || keep) selectAction(selectedAction);
+}
+
+function setSettingsTab(name) {
+  setTabName = name;
+  document.querySelectorAll(".set-tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  ["general", "actions", "redac"].forEach((t) => { $("tab-" + t).hidden = t !== name; });
+  if (name === "actions") $("set-general").value = (catalog.general && catalog.general.trim()) || GENERAL_DEFAULT;
+  renderCatalogUI();
+}
+
+function moveItem(key, i, d) {
+  const list = catList(key), j = i + d;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  catChanged();
+}
+
+function catRow(key, list, i) {
+  const it = list[i];
+  const row = document.createElement("div");
+  row.className = "cat-row";
+  const mk = (txt, cls, title, fn, dis) => {
+    const b = document.createElement("button");
+    b.className = cls; b.textContent = txt; b.title = title || ""; b.disabled = !!dis;
+    b.addEventListener("click", (e) => fn(e.currentTarget)); return b;
+  };
+  const arrows = document.createElement("span");
+  arrows.className = "cat-arrows";
+  arrows.append(mk("▲", "cat-mv", "Monter", () => moveItem(key, i, -1), i === 0), mk("▼", "cat-mv", "Descendre", () => moveItem(key, i, 1), i === list.length - 1));
+  const name = document.createElement("span");
+  name.className = "cat-name"; name.textContent = it.label; name.title = it.consigne;
+  row.append(arrows, name, mk("Modifier", "link-btn", "", () => openCatEditor(key, i)));
+  const canDelete = key === "actions" ? !it.base : true;
+  if (canDelete) row.append(mk("Supprimer", "link-btn muted-btn", "Supprimer « " + it.label + " »", (b) => twoStep(b, () => { list.splice(i, 1); catChanged(); })));
+  return row;
+}
+
+function renderCatalogUI() {
+  // Actions
+  const la = $("cat-actions");
+  if (!la) return;
+  la.innerHTML = "";
+  catalog.actions.forEach((_, i) => la.appendChild(catRow("actions", catalog.actions, i)));
+  // Réglages : catégories
+  const tabs = $("cat-tabs");
+  tabs.innerHTML = "";
+  const all = CAT_LISTS.map((c) => ({ key: c.key, titre: c.titre })).concat(catalog.cats.map((c) => ({ key: "cat:" + c.id, titre: c.titre })));
+  if (!all.some((c) => c.key === redacCat)) redacCat = "tons";
+  all.forEach((c) => tabs.appendChild(chip(c.titre, c.key === redacCat, "Voir les réglages « " + c.titre + " »", () => { redacCat = c.key; closeEditors(); renderCatalogUI(); })));
+  const addCat = document.createElement("button");
+  addCat.className = "link-btn"; addCat.textContent = "+ Catégorie";
+  addCat.addEventListener("click", () => openCatEditor("newcat", -1));
+  tabs.appendChild(addCat);
+  const li = $("cat-items");
+  li.innerHTML = "";
+  const list = catList(redacCat);
+  list.forEach((_, i) => li.appendChild(catRow(redacCat, list, i)));
+  $("cat-items-title").textContent = "Réglages de « " + catTitle(redacCat) + " »";
+  const custom = redacCat.startsWith("cat:");
+  $("btn-cat-edit").hidden = !custom;
+  $("btn-cat-delete").hidden = !custom;
+  $("btn-cat-reset").hidden = custom;
+}
+
+function closeEditors() { ["editor-actions", "editor-redac"].forEach((id) => { const b = $(id); if (b) { b.hidden = true; b.innerHTML = ""; } }); }
+
+function openCatEditor(key, index) {
+  closeEditors();
+  const boxId = key === "actions" ? "editor-actions" : "editor-redac";
+  const box = $(boxId);
+  box.hidden = false; box.innerHTML = "";
+  const field = (label, el) => { const l = document.createElement("label"); l.textContent = label; l.appendChild(el); box.appendChild(l); return el; };
+  const input = (v, ph) => { const e = document.createElement("input"); e.value = v || ""; e.placeholder = ph || ""; e.maxLength = 60; return e; };
+  const area = (v, rows) => { const e = document.createElement("textarea"); e.value = v || ""; e.rows = rows; return e; };
+  const title = document.createElement("div");
+  title.className = "grp-title";
+  box.appendChild(title);
+  const btns = document.createElement("div");
+  btns.className = "row tight";
+  const mkBtn = (txt, cls, fn) => { const b = document.createElement("button"); b.className = cls; b.textContent = txt; b.addEventListener("click", fn); btns.appendChild(b); return b; };
+
+  // Catégorie personnelle : nouvelle ou renommée
+  if (key === "newcat" || key === "editcat") {
+    const cur = key === "editcat" ? catalog.cats.find((c) => c.id === redacCat.slice(4)) : null;
+    title.textContent = cur ? "Modifier la catégorie" : "Nouvelle catégorie";
+    const nom = field("Nom de la catégorie", input(cur ? cur.titre : "", "Ex. Niveau de détail"));
+    const multi = document.createElement("select");
+    multi.add(new Option("Un seul choix à la fois", "0")); multi.add(new Option("Plusieurs choix possibles", "1"));
+    multi.value = cur && cur.multi ? "1" : "0";
+    field("Choix", multi);
+    mkBtn("Enregistrer", "primary small", () => {
+      const t = nom.value.trim();
+      if (!t) { toast("Donnez un nom à la catégorie."); return; }
+      if (cur) { cur.titre = t; cur.multi = multi.value === "1"; }
+      else { const c = { id: newId(), titre: t, multi: multi.value === "1", items: [] }; catalog.cats.push(c); redacCat = "cat:" + c.id; }
+      closeEditors(); catChanged();
+    });
+    mkBtn("Annuler", "ghost small", closeEditors);
+    box.appendChild(btns);
+    nom.focus();
+    return;
+  }
+
+  const list = catList(key);
+  const isNew = index < 0;
+  const it = isNew ? { label: "", consigne: "", mode: "texte", tons: true } : list[index];
+  const orig = isNew ? null : defItem(key, it.base);
+  const isAction = key === "actions";
+  const special = isAction && (it.mode === "correction" || it.mode === "coherence");
+  title.textContent = isNew ? (isAction ? "Nouvelle action" : "Nouveau réglage") : "Modifier : « " + it.label + " »";
+  const nom = field(isAction ? "Nom du bouton" : "Nom du réglage", input(it.label));
+  const cons = field(isAction ? "Consigne de l'action" : "Consigne donnée à l'IA", area(it.consigne, isAction ? 9 : 4));
+  let modeSel = null, tonsBox = null;
+  if (isAction && !special) {
+    modeSel = document.createElement("select");
+    modeSel.add(new Option("Texte à coller dans Word (remplace la sélection)", "texte"));
+    modeSel.add(new Option("Explication à lire (proposée en commentaire)", "explication"));
+    modeSel.value = it.mode === "explication" ? "explication" : "texte";
+    field("Résultat", modeSel);
+    const l = document.createElement("label");
+    l.className = "toggle plain";
+    tonsBox = document.createElement("input"); tonsBox.type = "checkbox"; tonsBox.checked = it.tons !== false;
+    l.append(tonsBox, " Appliquer les réglages cochés (ton, forme, destinataire…)");
+    box.appendChild(l);
+  }
+  if (isAction && it.mode === "coherence") {
+    const h = document.createElement("p");
+    h.className = "hint warn";
+    h.textContent = "Attention : les boutons « Aller à » de Cohérence dépendent du format de réponse décrit dans cette consigne (lignes « Incohérence… », « Passage A : … »). Gardez ce format.";
+    box.appendChild(h);
+  }
+  mkBtn("Enregistrer", "primary small", () => {
+    const label = nom.value.trim(), consigne = cons.value.trim();
+    if (!label || !consigne) { toast("Le nom et la consigne sont obligatoires."); return; }
+    if (list.some((x, j) => j !== index && x.label === label)) { toast("Ce nom existe déjà."); return; }
+    const oldLabel = it.label;
+    const next = Object.assign({}, it, { label, consigne });
+    if (isAction) { if (modeSel) next.mode = modeSel.value; if (tonsBox) next.tons = tonsBox.checked; }
+    if (isNew) list.push(next); else list[index] = next;
+    if (!isNew && oldLabel !== label) renameInOptions(key, oldLabel, label);
+    closeEditors(); catChanged();
+  });
+  if (orig) mkBtn("Rétablir l'original", "ghost small", () => {
+    list[index] = Object.assign({}, it, cloneJson(orig));
+    closeEditors(); catChanged();
+  });
+  mkBtn("Annuler", "ghost small", closeEditors);
+  box.appendChild(btns);
+  nom.focus();
+}
+
+// Un réglage renommé garde son état coché
+function renameInOptions(key, oldL, newL) {
+  const sw = (arr) => arr.map((x) => (x === oldL ? newL : x));
+  if (key === "tons") options.tons = sw(options.tons);
+  else if (key === "domaines") options.domaines = sw(options.domaines);
+  else if (key === "formes" && options.forme === oldL) options.forme = newL;
+  else if (key === "destinataires" && options.destinataire === oldL) options.destinataire = newL;
+  else if (key === "styles" && options.style === oldL) options.style = newL;
+  else if (key.startsWith("cat:")) { const id = key.slice(4); if (options.perso && options.perso[id]) options.perso[id] = sw(options.perso[id]); }
+}
+
+function initCatalogUI() {
+  document.querySelectorAll(".set-tab").forEach((b) => b.addEventListener("click", () => { closeEditors(); setSettingsTab(b.dataset.tab); }));
+  $("btn-action-add").addEventListener("click", () => openCatEditor("actions", -1));
+  $("btn-item-add").addEventListener("click", () => openCatEditor(redacCat, -1));
+  $("btn-cat-edit").addEventListener("click", () => openCatEditor("editcat", -1));
+  $("btn-cat-delete").addEventListener("click", (e) => twoStep(e.currentTarget, () => {
+    const c = catalog.cats.find((x) => x.id === redacCat.slice(4));
+    if (!c) return;
+    catalog.cats = catalog.cats.filter((x) => x !== c); redacCat = "tons"; closeEditors(); catChanged();
+  }));
+  $("btn-cat-reset").addEventListener("click", (e) => twoStep(e.currentTarget, () => {
+    catalog[redacCat] = cloneJson(DEF_CAT[redacCat]); closeEditors(); catChanged();
+  }));
+  $("btn-actions-reset").addEventListener("click", (e) => twoStep(e.currentTarget, () => {
+    catalog.actions = cloneJson(DEF_CAT.actions); closeEditors(); catChanged();
+  }));
+  const gen = $("set-general");
+  gen.addEventListener("input", debounce(() => {
+    const v = gen.value.trim();
+    catalog.general = v === GENERAL_DEFAULT.trim() ? "" : v;
+    storeCatalog();
+  }, 400));
+  $("btn-general-reset").addEventListener("click", () => { catalog.general = ""; storeCatalog(); gen.value = GENERAL_DEFAULT; toast("Prompt général rétabli"); });
+  renderCatalogUI();
+}
+
+/* ---------------------------------------------------------------------
    EXPORT / IMPORT des réglages (sans la clé API)
 --------------------------------------------------------------------- */
 async function exportSettings() {
   const data = {
     app: "assistant-ia-word", version: 1,
     settings: Object.assign({}, settings, { apiKey: "" }),
-    options, favoris: loadFavorites(),
+    options, favoris: loadFavorites(), catalogue: catalog,
   };
   const json = JSON.stringify(data, null, 2);
   try {
@@ -1865,7 +2191,12 @@ async function importSettings(e) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
     if (data.options) { options = sanitizeOptions(data.options); saveOptions(); }
     if (Array.isArray(data.favoris)) storeFavorites(data.favoris);
-    renderOptions(); renderFavorites(); updateBadge(); openSettings();
+    if (data.catalogue && typeof data.catalogue === "object") {
+      try { localStorage.setItem(CAT_KEY, JSON.stringify(data.catalogue)); } catch (_) {}
+      catalog = loadCatalog(); applyCatalog(); buildActionButtons();
+      options = sanitizeOptions(options); saveOptions();
+    }
+    renderOptions(); renderFavorites(); updateBadge(); openSettings(); renderCatalogUI();
     toast("Réglages importés");
   } catch (err) {
     toast("Import impossible : " + err.message);
@@ -1995,6 +2326,16 @@ const VERIF_SYSTEM = [
   "- « certaine » = calcul ou contradiction avérés ; « à vérifier » = simple doute.",
   "- S'il n'y a rien à signaler, réponds uniquement : Aucune incohérence.",
 ].join("\n");
+
+function visionMessageN(text, urls) {
+  if (settings.provider === "claude") {
+    return { role: "user", content: urls.map((u) => {
+      const m = u.match(/^data:(image\/[a-z+]+);base64,(.*)$/);
+      return { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } };
+    }).concat([{ type: "text", text }]) };
+  }
+  return { role: "user", content: [{ type: "text", text }].concat(urls.map((u) => ({ type: "image_url", image_url: { url: u } }))) };
+}
 
 function visionMessage(text, dataUrl) {
   if (settings.provider === "claude") {
@@ -2413,23 +2754,12 @@ function motsCles(t) {
 
 const normTxt = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function docsBudget() { return settings.provider === "claude" ? 60000 : 6000; }   // extraits seuls
-function wholeLimit() {                                                           // document entier
-  const n = parseInt(settings.wholeMax, 10);
-  return n > 0 ? n : (settings.provider === "claude" ? 300000 : 40000);
+function wholeLimit() {                                                           // seuil d'avertissement (le document est toujours envoyé en entier)
+  return settings.provider === "claude" ? 300000 : 40000;
 }
-// Tout le texte des documents cochés s'il tient ; sinon les extraits les plus pertinents
+// Les documents cochés sont toujours envoyés en entier
 function pickChunks(all) {
-  const total = all.reduce((s, c) => s + c.text.length, 0);
-  const limit = settings.wholeDocs !== false ? Math.max(wholeLimit(), docsBudget()) : docsBudget();
-  if (total <= limit) return { chosen: all, partial: false };
-  const budget = docsBudget();
-  const chosen = [];
-  let used = 0;
-  all.filter((c) => c.score > 0).sort((a, b) => b.score - a.score).forEach((c) => {
-    if (used + c.text.length <= budget) { chosen.push(c); used += c.text.length; }
-  });
-  chosen.sort((a, b) => a.i - b.i);
-  return { chosen, partial: true };
+  return { chosen: all, partial: false };
 }
 const refOf = (c) => "[" + c.doc + (c.label ? ", " + c.label : "") + "]";
 
@@ -2493,8 +2823,8 @@ function chatSystemPrompt() {
     ] : []),
     "- N'invente jamais de chiffres, de dates, de montants, de normes ni de références.",
     "- Tu n'es pas en mode rédaction : ne réécris pas le texte de l'utilisateur, sauf s'il te le demande.",
+    "- L'utilisateur peut joindre des images (captures d'écran, plans, photos) : décris précisément ce que tu vois, lis le texte visible, et dis clairement ce qui est illisible ou absent de l'image. N'invente rien.",
   ];
-  if (settings.context) lines.push("", "Contexte de l'utilisateur : " + settings.context);
   if (chatPool.length) {
     lines.push("", "Extraits des documents :", "");
     chatPool.forEach((c) => lines.push(refOf(c), c.text, ""));
@@ -2512,18 +2842,8 @@ function updateChatPool(query) {
   chatPartial = false;
   if (!actifs.size) return;
   const all = rankChunks(query);
-  const total = all.reduce((s, c) => s + c.text.length, 0);
-  const limit = settings.wholeDocs !== false ? Math.max(wholeLimit(), docsBudget()) : docsBudget();
-  if (total <= limit) { chatPool = all; return; }          // tout tient : stock complet et stable
-  chatPartial = true;
-  const budget = docsBudget();
-  const inPool = new Set(chatPool.map((c) => c.id));
-  let used = chatPool.reduce((s, c) => s + c.text.length, 0);
-  const best = all.filter((c) => c.score > 0 && !inPool.has(c.id)).sort((a, b) => b.score - a.score).slice(0, 4);
-  best.forEach((c) => {
-    while (used + c.text.length > budget && chatPool.length) used -= chatPool.shift().text.length; // retire les plus anciens
-    if (used + c.text.length <= budget) { chatPool.push(c); used += c.text.length; }
-  });
+  chatPool = all;                                            // document toujours envoyé en entier
+  chatLong = all.reduce((s, c) => s + c.text.length, 0) > wholeLimit();
 }
 
 function newChat() {
@@ -2534,6 +2854,7 @@ function newChat() {
   chatPool = [];
   chatPartial = false;
   chatPartialNoted = false;
+  chatLong = false; chatLongNoted = false;
   els.dchat.innerHTML = "";
 }
 
@@ -2569,14 +2890,79 @@ async function summarizeChat(call, after) {
 /* File d'attente : on peut écrire et envoyer d'autres questions pendant que l'IA répond.
    Elles apparaissent en transparence, avec une croix pour les retirer, et partent
    automatiquement à la suite, dans l'ordre. */
+const CHAT_MAX_IMAGES = 4;
+
+// Réduit l'image (côté max 1600 px, JPEG) pour rester léger, comme pour les pages de PDF
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);   // fond blanc pour les PNG transparents
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.88));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image illisible")); };
+    img.src = url;
+  });
+}
+
+async function addChatImage(file) {
+  if (chatImages.length >= CHAT_MAX_IMAGES) { toast("Au plus " + CHAT_MAX_IMAGES + " images par question."); return; }
+  try { chatImages.push(await shrinkImage(file)); renderChatStrip(); }
+  catch (e) { toast("Image non ajoutée : " + e.message); }
+}
+
+function renderChatStrip() {
+  const box = $("dimg-strip");
+  box.innerHTML = "";
+  box.hidden = !chatImages.length;
+  chatImages.forEach((u, i) => {
+    const w = document.createElement("span");
+    w.className = "dimg";
+    const im = document.createElement("img"); im.src = u; im.alt = "image jointe";
+    const x = document.createElement("button"); x.className = "dimg-x"; x.textContent = "×"; x.title = "Retirer cette image";
+    x.addEventListener("click", () => { chatImages.splice(i, 1); renderChatStrip(); });
+    w.append(im, x); box.appendChild(w);
+  });
+}
+
+// Messages envoyés à l'IA : seule l'image de la dernière question est renvoyée (les anciennes sont signalées en texte)
+function chatMessages() {
+  let last = -1;
+  chatHistory.forEach((m, i) => { if (m.role === "user" && m.images && m.images.length) last = i; });
+  const lastUser = (() => { for (let i = chatHistory.length - 1; i >= 0; i--) if (chatHistory[i].role === "user") return i; return -1; })();
+  return chatHistory.map((m, i) => {
+    if (m.role === "user" && m.images && m.images.length) {
+      if (i === lastUser) return visionMessageN(m.content, m.images);
+      return { role: "user", content: m.content + "\n[" + m.images.length + " image(s) jointe(s) plus tôt dans la discussion]" };
+    }
+    return { role: m.role, content: m.content };
+  });
+}
+
 function chatSend() {
-  const q = els.dprompt.value.trim();
-  if (!q) return;
+  let q = els.dprompt.value.trim();
+  const images = chatImages.slice();
+  if (!q && !images.length) return;
+  if (!q) q = images.length > 1 ? "Décris ces images." : "Décris cette image.";
   if (settings.provider === "claude" && !settings.apiKey) { openSettings(); toast("Ajoutez d'abord votre clé API Claude."); return; }
   els.dprompt.value = ""; autoGrow(els.dprompt);
+  chatImages = []; renderChatStrip();
   const bubble = chatBubble("user", q);
+  if (images.length) {
+    const strip = document.createElement("div");
+    strip.className = "chat-imgs";
+    images.forEach((u) => { const im = document.createElement("img"); im.src = u; im.alt = "image jointe"; strip.appendChild(im); });
+    bubble.root.insertBefore(strip, bubble.body);
+  }
   bubble.root.classList.add("pending");
-  const item = { q, bubble };
+  const item = { q, images, bubble };
   const tag = document.createElement("span");
   tag.className = "pending-tag";
   tag.textContent = "en attente";
@@ -2606,11 +2992,11 @@ async function chatRun(item) {
   // Recherche qui suit le fil : la question + les deux précédentes
   const previous = chatHistory.filter((m) => m.role === "user").slice(-2).map((m) => m.content);
   updateChatPool([q].concat(previous).join(" "));
-  if (chatPartial && !chatPartialNoted) {
-    chatPartialNoted = true;
-    anchor = chatBubble("note", "Documents trop longs pour être envoyés en entier : seuls les extraits les plus pertinents sont utilisés (taille maximale réglable dans Paramètres).", anchor);
-  } else if (!chatPartial) {
-    chatPartialNoted = false;
+  if (chatLong && !chatLongNoted) {
+    chatLongNoted = true;
+    anchor = chatBubble("note", "Documents très longs, envoyés en entier. Si l'IA refuse ou répond mal, rechargez le modèle dans LM Studio avec une « Context Length » plus grande (ou retirez un document).", anchor);
+  } else if (!chatLong) {
+    chatLongNoted = false;
   }
 
   const call = settings.provider === "claude" ? callClaude : callLMStudio;
@@ -2619,10 +3005,10 @@ async function chatRun(item) {
   let bubble = null, raw = "";
   try {
     anchor = (await summarizeChat(call, anchor)) || anchor;
-    chatHistory.push({ role: "user", content: q });
+    chatHistory.push({ role: "user", content: q, images: item.images || [] });
     bubble = chatBubble("assistant", "", anchor);
     bubble.body.classList.add("streaming");
-    await call(chatHistory, (t) => {
+    await call(chatMessages(), (t) => {
       raw += t;
       bubble.body.textContent = withoutThinking(raw) || "Réflexion…";
       els.dchat.scrollTop = els.dchat.scrollHeight;
@@ -2635,7 +3021,7 @@ async function chatRun(item) {
       const src = document.createElement("div");
       src.className = "wc";
       const nDocs = new Set(chatPool.map((c) => c.doc)).size;
-      src.textContent = "Sources : " + nDocs + " document(s) · " + (chatPartial ? chatPool.length + " extrait(s) consultés" : "texte intégral");
+      src.textContent = "Sources : " + nDocs + " document(s) · " + "texte intégral";
       bubble.root.appendChild(src);
     }
     addTools(bubble, answer, "chat");
@@ -2648,7 +3034,7 @@ async function chatRun(item) {
     } else {
       if (bubble) bubble.root.remove();
       if (chatHistory.length && chatHistory[chatHistory.length - 1].role === "user") chatHistory.pop();
-      chatBubble("error", e.message, anchor);
+      chatBubble("error", e.message + ((item.images || []).length ? "\nSi le modèle chargé dans LM Studio ne lit pas les images, choisissez un modèle de vision (icône en forme d'œil)." : ""), anchor);
     }
   } finally {
     if (bubble) bubble.body.classList.remove("streaming");

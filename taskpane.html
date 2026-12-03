@@ -30,6 +30,12 @@
   <!-- PARAMÈTRES -->
   <section id="settings" class="settings" hidden>
     <h2>Paramètres</h2>
+    <div class="set-tabs" id="set-tabs">
+      <button class="set-tab on" data-tab="general">Général</button>
+      <button class="set-tab" data-tab="actions">Actions</button>
+      <button class="set-tab" data-tab="redac">Réglages rédaction</button>
+    </div>
+    <div id="tab-general">
 
     <label>Moteur IA
       <select id="set-provider">
@@ -67,21 +73,9 @@
       </label>
     </div>
 
-    <label>Votre contexte (optionnel)
-      <textarea id="set-context" rows="3"></textarea>
-    </label>
-    <p class="hint">Donné à l'IA à chaque demande pour adapter le vocabulaire.</p>
-
-    <label>Mes règles perso (une par ligne)
-      <textarea id="set-rules" rows="4" placeholder="Écrire « maître d'ouvrage » en entier&#10;Ne jamais tutoyer"></textarea>
-    </label>
-    <p class="hint">Appliquées à chaque demande.</p>
-
-    <label>Termes à ne jamais modifier (un par ligne)
-      <textarea id="set-protected" rows="4" placeholder="GNT 0/31.5&#10;BBSG 0/10&#10;Bordures T2&#10;Fascicule 70"></textarea>
-    </label>
-    <p class="hint">Noms de lieux, références, codes… L'IA doit les recopier tels quels. Un avertissement s'affiche si l'un d'eux disparaît.</p>
-
+    
+    
+    
     <label>Police et taille (s'appliquent tout de suite)</label>
     <div class="read-row">
       <select id="set-font" title="Police du panneau">
@@ -102,13 +96,7 @@
     </div>
     <p class="hint">Change la police et la taille de tout le panneau, résultats compris. Le texte inséré dans Word garde la police de votre document.</p>
 
-    <label>Documents joints</label>
-    <label class="toggle plain"><input type="checkbox" id="set-whole-docs" checked> Envoyer le document entier à l'IA quand il tient</label>
-    <label>Taille maximale envoyée (caractères)
-      <input id="set-whole-max" type="number" min="1000" step="1000" placeholder="Automatique" inputmode="numeric">
-    </label>
-    <p class="hint">Vide = automatique (40 000 avec LM Studio, 300 000 avec Claude). Au-delà, seuls les extraits les plus pertinents sont envoyés. Avec LM Studio, la longueur de contexte du modèle doit suivre (environ 3 caractères par jeton).</p>
-
+    
     <label>Sauvegarde des réglages</label>
     <p class="hint">Exporte vos réglages, favoris, règles et termes protégés (sans la clé API), pour les garder ou les partager avec un collègue.</p>
     <div class="row tight">
@@ -120,6 +108,48 @@
 
     <label>Insertion dans Word</label>
     <label class="toggle plain"><input type="checkbox" id="keep-format" checked> Garder la mise en forme d'origine (police, taille, couleur)</label>
+
+        </div>
+
+    <div id="tab-actions" hidden>
+      <label>Prompt général (appliqué derrière toutes les actions)
+        <textarea id="set-general" rows="10"></textarea>
+      </label>
+      <p class="hint warn">Modifiez avec prudence : ce texte donne les règles d'écriture et de fiabilité à toutes les actions.</p>
+      <button id="btn-general-reset" class="link-btn">Rétablir l'original</button>
+
+      <div class="grp-title cat-head">Actions</div>
+      <div id="cat-actions" class="cat-list"></div>
+      <div class="row tight">
+        <button id="btn-action-add" class="ghost">+ Nouvelle action</button>
+        <button id="btn-actions-reset" class="link-btn">Rétablir la liste d'origine</button>
+      </div>
+      <div id="editor-actions" class="cat-editor" hidden></div>
+    </div>
+
+    <div id="tab-redac" hidden>
+      <label>Mes règles perso (une par ligne)
+      <textarea id="set-rules" rows="4" placeholder="Écrire « maître d'ouvrage » en entier&#10;Ne jamais tutoyer"></textarea>
+    </label>
+    <p class="hint">Appliquées à chaque demande.</p>
+
+      <label>Termes à ne jamais modifier (un par ligne)
+      <textarea id="set-protected" rows="4" placeholder="GNT 0/31.5&#10;BBSG 0/10&#10;Bordures T2&#10;Fascicule 70"></textarea>
+    </label>
+    <p class="hint">Noms de lieux, références, codes… L'IA doit les recopier tels quels. Un avertissement s'affiche si l'un d'eux disparaît.</p>
+
+      <div class="grp-title cat-head">Catégories de réglages</div>
+      <div id="cat-tabs" class="chips"></div>
+      <div id="cat-items-title" class="grp-title cat-head"></div>
+      <div id="cat-items" class="cat-list"></div>
+      <div class="row tight">
+        <button id="btn-item-add" class="ghost">+ Nouveau réglage</button>
+        <button id="btn-cat-edit" class="link-btn" hidden>Modifier la catégorie</button>
+        <button id="btn-cat-delete" class="link-btn muted-btn" hidden>Supprimer la catégorie</button>
+        <button id="btn-cat-reset" class="link-btn">Rétablir la liste d'origine</button>
+      </div>
+      <div id="editor-redac" class="cat-editor" hidden></div>
+    </div>
 
     <p class="hint autosave">Les modifications sont enregistrées automatiquement. Utilisez les icônes en haut pour changer de page.</p>
   </section>
@@ -194,6 +224,7 @@
         <div class="grp"><div class="grp-title">Destinataire</div><div id="opt-destinataire" class="chips"></div></div>
         <div class="grp"><div class="grp-title">Style</div><div id="styles" class="chips"></div></div>
         <div class="grp"><div class="grp-title">Domaine</div><div id="opt-domaines" class="chips"></div></div>
+        <div id="opt-perso"></div>
       </details>
     </div>
 
@@ -256,10 +287,13 @@
   </main>
 
   <footer id="composer-chat" class="composer-wrap compact" hidden>
-    <div class="composer-bar"><span class="muted">Discussion (documents cochés, s'il y en a)</span>
+    <div class="composer-bar"><span class="block-title">Chat</span><span class="muted">avec ou sans document</span>
       <button id="btn-chat-new" class="link-btn">Nouvelle discussion</button></div>
+    <div id="dimg-strip" class="dimg-strip" hidden></div>
     <div class="composer">
-      <textarea id="dprompt" rows="1" placeholder="Une question sur les documents…"></textarea>
+      <button id="btn-dattach" class="attach-btn" title="Joindre une image (ou collez-la avec Ctrl+V)"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg></button>
+      <input type="file" id="dimg-input" accept="image/*" multiple hidden>
+      <textarea id="dprompt" rows="1" placeholder="Posez votre question…"></textarea>
       <button id="btn-dstop" class="primary send stop" title="Arrêter la réponse en cours" hidden><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" class="fill"/></svg></button>
       <button id="btn-dsend" class="primary send" title="Envoyer (mis en file d'attente si l'IA répond déjà)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
