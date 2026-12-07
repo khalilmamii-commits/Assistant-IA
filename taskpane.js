@@ -273,11 +273,11 @@ const els = {
   rules: $("set-rules"), protectedTerms: $("set-protected"),
   historyPanel: $("history-panel"), actionSummary: $("action-summary"), resetBar: $("reset-confirm"),
   font: $("set-font"), size: $("set-size"),
-  docsPanel: $("docs-panel"), docsList: $("docs-list"), docsStatus: $("docs-status"), docsInput: $("docs-input"),
+  docsPanel: $("docs-panel"), docsList: $("docs-list"), docsStatus: $("docs-status"),
   docsCount: $("docs-count"), useDocs: $("use-docs"), useDocsWrap: $("use-docs-wrap"),
   favList: $("fav-list"), favForm: $("fav-form"), favName: $("fav-name"),
   follow: $("follow-sel"), navBar: $("nav-bar"), navPos: $("nav-pos"), browse: $("browse"),
-  domaines: $("opt-domaines"), valeur: $("opt-valeur"), sourceCount: $("source-count"), modeHint: $("mode-hint"),
+  domaines: $("opt-domaines"), sourceCount: $("source-count"), modeHint: $("mode-hint"),
   suggestMenu: $("suggest-menu"), keepFormat: $("keep-format"), promptPanel: $("prompt-panel"), exportSource: $("export-source"), exportText: $("export-text"),
   chatMain: $("chat-main"), chatDocs: $("chat-docs"), dchat: $("dchat"), dprompt: $("dprompt"), dsend: $("btn-dsend"),
   composerRedac: $("composer-redac"), composerChat: $("composer-chat"),
@@ -321,7 +321,6 @@ function start(inWord) {
   els.selPill.addEventListener("click", () => selectAction(null));
   $("btn-history").addEventListener("click", openHistory);
   $("btn-docs").addEventListener("click", () => switchTab("chat"));
-  els.docsInput.addEventListener("change", () => { addDocuments([...els.docsInput.files]); els.docsInput.value = ""; });
   try { els.docsAi.checked = localStorage.getItem(AI_IMPORT_KEY) !== "0"; } catch (_) {}
   els.docsAi.addEventListener("change", () => { try { localStorage.setItem(AI_IMPORT_KEY, els.docsAi.checked ? "1" : "0"); } catch (_) {} });
   els.importStop.addEventListener("click", () => { if (importController) importController.abort(); });
@@ -330,11 +329,7 @@ function start(inWord) {
   drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); 
-    const fichiers = [...e.dataTransfer.files];
-    const imgs = fichiers.filter((f) => /^image\//.test(f.type));
-    imgs.forEach(addChatImage);
-    const autres = fichiers.filter((f) => !/^image\//.test(f.type));
-    if (autres.length) addDocuments(autres);
+    routeFiles([...e.dataTransfer.files]);
   });
   $("btn-fav-add").addEventListener("click", () => { els.favForm.hidden = false; els.favName.value = ""; els.favName.focus(); });
   $("btn-fav-cancel").addEventListener("click", () => (els.favForm.hidden = true));
@@ -379,8 +374,7 @@ function start(inWord) {
   $("btn-export-close").addEventListener("click", openSettings);
   $("btn-chat-new").addEventListener("click", newChat);
   els.dsend.addEventListener("click", chatSend);
-  $("btn-dattach").addEventListener("click", () => $("dimg-input").click());
-  $("dimg-input").addEventListener("change", (e) => { [...e.target.files].forEach(addChatImage); e.target.value = ""; });
+  $("btn-dattach").addEventListener("click", pickFiles);
   els.dprompt.addEventListener("paste", (e) => {
     const imgs = [...(e.clipboardData ? e.clipboardData.items : [])].filter((i) => i.kind === "file" && /^image\//.test(i.type)).map((i) => i.getAsFile()).filter(Boolean);
     if (imgs.length) { e.preventDefault(); imgs.forEach(addChatImage); }
@@ -588,7 +582,9 @@ function initSplitter2() {
   try { ratio = parseFloat(localStorage.getItem(SPLIT2_KEY)); } catch (_) {}
   if (!(ratio > 0)) ratio = null;
   const limits = () => {
-    const total = zone.clientHeight - sp.offsetHeight;
+    // La marge sous le cadre du résultat (petit espace avant Consigne) est réservée : elle ne disparaît jamais
+    const mb = parseFloat(getComputedStyle(document.getElementById("chat")).marginBottom) || 0;
+    const total = zone.clientHeight - sp.offsetHeight - mb;
     return { total, min: MIN_SRC, max: Math.max(MIN_SRC, total - MIN_RES) };
   };
   const setH = (h) => {
@@ -1753,8 +1749,7 @@ function renderOptions() {
     if (!c.items.length) { const m = document.createElement("span"); m.className = "muted"; m.textContent = "aucun réglage (Paramètres › Réglages rédaction)"; box.appendChild(m); }
     grp.append(t, box); bp.appendChild(grp);
   });
-  els.valeur.innerHTML = "";
-  els.valeur.appendChild(chip("Mots-clés en gras", options.valeur, "Met en gras quelques mots-clés et chiffres importants", () => {
+  els.forme.appendChild(chip("Mots-clés en gras", options.valeur, "Met en gras quelques mots-clés et chiffres importants", () => {
     options.valeur = !options.valeur;
     saveOptions(); renderOptions();
   }, !!controller));
@@ -2002,8 +1997,7 @@ function catRow(key, list, i) {
   const name = document.createElement("span");
   name.className = "cat-name"; name.textContent = it.label; name.title = it.consigne;
   row.append(arrows, name, mk("Modifier", "link-btn", "", () => openCatEditor(key, i)));
-  const canDelete = key === "actions" ? !it.base : true;
-  if (canDelete) row.append(mk("Supprimer", "link-btn muted-btn", "Supprimer « " + it.label + " »", (b) => twoStep(b, () => { list.splice(i, 1); catChanged(); })));
+  row.append(mk("Supprimer", "link-btn muted-btn", "Supprimer « " + it.label + " »", (b) => twoStep(b, () => { list.splice(i, 1); catChanged(); })));
   return row;
 }
 
@@ -2075,26 +2069,13 @@ function openCatEditor(key, index) {
 
   const list = catList(key);
   const isNew = index < 0;
-  const it = isNew ? { label: "", consigne: "", mode: "texte", tons: true } : list[index];
+  const it = isNew ? { label: "", consigne: "", mode: "texte", tons: true } : list[index];   // toujours « texte à coller dans Word », réglages toujours appliqués
   const orig = isNew ? null : defItem(key, it.base);
   const isAction = key === "actions";
   const special = isAction && (it.mode === "correction" || it.mode === "coherence");
   title.textContent = isNew ? (isAction ? "Nouvelle action" : "Nouveau réglage") : "Modifier : « " + it.label + " »";
   const nom = field(isAction ? "Nom du bouton" : "Nom du réglage", input(it.label));
   const cons = field(isAction ? "Consigne de l'action" : "Consigne donnée à l'IA", area(it.consigne, isAction ? 9 : 4));
-  let modeSel = null, tonsBox = null;
-  if (isAction && !special) {
-    modeSel = document.createElement("select");
-    modeSel.add(new Option("Texte à coller dans Word (remplace la sélection)", "texte"));
-    modeSel.add(new Option("Explication à lire (proposée en commentaire)", "explication"));
-    modeSel.value = it.mode === "explication" ? "explication" : "texte";
-    field("Résultat", modeSel);
-    const l = document.createElement("label");
-    l.className = "toggle plain";
-    tonsBox = document.createElement("input"); tonsBox.type = "checkbox"; tonsBox.checked = it.tons !== false;
-    l.append(tonsBox, " Appliquer les réglages cochés (ton, forme, destinataire…)");
-    box.appendChild(l);
-  }
   if (isAction && it.mode === "coherence") {
     const h = document.createElement("p");
     h.className = "hint warn";
@@ -2107,7 +2088,6 @@ function openCatEditor(key, index) {
     if (list.some((x, j) => j !== index && x.label === label)) { toast("Ce nom existe déjà."); return; }
     const oldLabel = it.label;
     const next = Object.assign({}, it, { label, consigne });
-    if (isAction) { if (modeSel) next.mode = modeSel.value; if (tonsBox) next.tons = tonsBox.checked; }
     if (isNew) list.push(next); else list[index] = next;
     if (!isNew && oldLabel !== label) renameInOptions(key, oldLabel, label);
     closeEditors(); catChanged();
@@ -2616,7 +2596,7 @@ async function addDocuments(files) {
 function renderDocs() {
   els.docsList.innerHTML = "";
   if (!docs.length) {
-    els.docsList.innerHTML = '<p class="hint">Aucun document. Cliquez sur « + Ajouter » ou glissez vos fichiers ici (PDF, Word, texte).</p>';
+    els.docsList.innerHTML = '<p class="hint">Aucun document. Cliquez sur le trombone en bas (ou glissez vos fichiers ici) pour ajouter des PDF, Word, textes ou images.</p>';
     return;
   }
   docs.forEach((d) => {
@@ -2891,6 +2871,28 @@ async function summarizeChat(call, after) {
    Elles apparaissent en transparence, avec une croix pour les retirer, et partent
    automatiquement à la suite, dans l'ordre. */
 const CHAT_MAX_IMAGES = 4;
+const IMG_EXT = /\.(png|jpe?g|gif|webp|bmp)$/i;
+
+// Un seul bouton pour tout : les images vont au Chat, les documents à la liste des documents
+function routeFiles(files) {
+  const isImg = (f) => /^image\//.test(f.type) || IMG_EXT.test(f.name);
+  files.filter(isImg).forEach(addChatImage);
+  const docsF = files.filter((f) => !isImg(f));
+  if (docsF.length) addDocuments(docsF);
+}
+
+// Sélecteur de fichiers : créé à chaque clic (pas d'état résiduel) et avec une liste d'extensions explicite,
+// plus légère pour la fenêtre Windows que le filtre générique « image/* »
+function pickFiles() {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.multiple = true;
+  inp.accept = ".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.gif,.webp,.bmp";
+  inp.style.display = "none";
+  inp.addEventListener("change", () => { routeFiles([...inp.files]); inp.remove(); });
+  inp.addEventListener("cancel", () => inp.remove());
+  document.body.appendChild(inp);
+  inp.click();
+}
 
 // Réduit l'image (côté max 1600 px, JPEG) pour rester léger, comme pour les pages de PDF
 function shrinkImage(file) {

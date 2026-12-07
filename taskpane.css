@@ -704,3 +704,8 @@ body.zoomed { zoom: var(--zoom); height: calc(100vh / var(--zoom)); }
 .dimg-x { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; border: 0; background: #444; color: #fff; font-size: 11px; line-height: 1; padding: 0; }
 .chat-imgs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
 .chat-imgs img { max-height: 90px; max-width: 100%; border-radius: 8px; display: block; }
+
+/* v13.2 — flèche du bouton Lancer centrée */
+.send { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.send svg { display: block; margin: 0; }
+.source-tools, .source-head { flex: none; min-height: 14px; }

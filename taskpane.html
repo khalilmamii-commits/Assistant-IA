@@ -115,7 +115,6 @@
       <label>Prompt général (appliqué derrière toutes les actions)
         <textarea id="set-general" rows="10"></textarea>
       </label>
-      <p class="hint warn">Modifiez avec prudence : ce texte donne les règles d'écriture et de fiabilité à toutes les actions.</p>
       <button id="btn-general-reset" class="link-btn">Rétablir l'original</button>
 
       <div class="grp-title cat-head">Actions</div>
@@ -220,7 +219,6 @@
           <datalist id="len-ticks"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></datalist>
           <div class="len-labels"><span>×½</span><span>×¾</span><span>identique</span><span>×1,5</span><span>×2</span></div>
         </div>
-        <div class="grp"><div class="grp-title">Mise en valeur</div><div id="opt-valeur" class="chips"></div></div>
         <div class="grp"><div class="grp-title">Destinataire</div><div id="opt-destinataire" class="chips"></div></div>
         <div class="grp"><div class="grp-title">Style</div><div id="styles" class="chips"></div></div>
         <div class="grp"><div class="grp-title">Domaine</div><div id="opt-domaines" class="chips"></div></div>
@@ -262,20 +260,15 @@
     <section class="card docs-card">
       <div class="source-head">
         <span class="block-title">Documents</span>
-        <span class="src-btns">
-          <label class="link-btn" id="drop-zone" title="Ajouter des PDF, Word ou fichiers texte">+ Ajouter
-            <input type="file" id="docs-input" multiple accept=".pdf,.docx,.txt,.md" hidden>
-          </label>
-        </span>
       </div>
       <div id="docs-list" class="docs-list"></div>
       <div class="docs-foot">
-        <label class="toggle" title="Activé : l'IA lit chaque page du PDF et la réécrit en Markdown (lent, mais fidèle aux tableaux et aux images). Désactivé : texte brut, nettoyé par le panneau."><input type="checkbox" id="docs-ai" checked> Transcription IA des PDF</label>
+        <label class="toggle" hidden title="Activé : l'IA lit chaque page du PDF et la réécrit en Markdown (lent, mais fidèle aux tableaux et aux images). Désactivé : texte brut, nettoyé par le panneau."><input type="checkbox" id="docs-ai" checked> Transcription IA des PDF</label>
         <button id="btn-import-stop" class="link-btn" hidden>Arrêter l'import</button>
       </div>
       <div id="docs-status" class="count"></div>
     </section>
-    <section id="dchat" class="chat result-zone" data-empty="Les réponses s'afficheront ici."></section>
+    <section id="dchat" class="chat result-zone" ></section>
     <section id="doc-reader" class="doc-reader" hidden>
       <div class="reader-head">
         <button id="btn-reader-back" class="link-btn" title="Retour aux documents">&larr; Retour</button>
@@ -287,12 +280,11 @@
   </main>
 
   <footer id="composer-chat" class="composer-wrap compact" hidden>
-    <div class="composer-bar"><span class="block-title">Chat</span><span class="muted">avec ou sans document</span>
+    <div class="composer-bar"><span class="block-title">Chat</span>
       <button id="btn-chat-new" class="link-btn">Nouvelle discussion</button></div>
     <div id="dimg-strip" class="dimg-strip" hidden></div>
     <div class="composer">
-      <button id="btn-dattach" class="attach-btn" title="Joindre une image (ou collez-la avec Ctrl+V)"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg></button>
-      <input type="file" id="dimg-input" accept="image/*" multiple hidden>
+      <button id="btn-dattach" class="attach-btn" title="Ajouter des documents (PDF, Word, texte) ou des images — ou glissez-les, ou collez avec Ctrl+V"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg></button>
       <textarea id="dprompt" rows="1" placeholder="Posez votre question…"></textarea>
       <button id="btn-dstop" class="primary send stop" title="Arrêter la réponse en cours" hidden><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" class="fill"/></svg></button>
       <button id="btn-dsend" class="primary send" title="Envoyer (mis en file d'attente si l'IA répond déjà)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
